@@ -5574,7 +5574,7 @@
     }
   };
 
-  /* 처음 화면(스플래시) — 레마 노트와 같습니다 (v1.12.24): 최소 1.6초 머문 뒤 부드럽게 걷고,
+  /* 처음 화면(스플래시) — 레마 노트와 같습니다 (v1.12.25): 최소 1.6초 머문 뒤 부드럽게 걷고,
      화면을 한 번 누르면 바로 닫습니다. 실제 닫기는 index.html 인라인 가드(window.__flHideSplash)가
      맡습니다 — 초기화가 늦거나 오류가 나도 인라인 타이머가 최소 1.6초·최대 3.5초 안에 반드시 걷습니다. */
   const SPLASH_MIN_MS = 1600;
@@ -5586,7 +5586,7 @@
     }
     if (splashEl && !splashEl.classList.contains('off')) {
       splashEl.classList.add('off');
-      setTimeout(() => { if (splashEl) splashEl.style.display = 'none'; }, 520);
+      setTimeout(() => { if (splashEl) splashEl.style.display = 'none'; }, 260);
     }
   };
   if (splashEl) {
