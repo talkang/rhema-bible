@@ -1,6 +1,6 @@
 /* 레마 바이블 — Service Worker
    셸은 즉시, 본문 66권은 설치 후 백그라운드로 캐시합니다. */
-const VERSION = 'fl-v1.12.23';
+const VERSION = 'fl-v1.12.24';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 /* 웹글꼴(Noto Serif KR · Pretendard)은 판이 바뀜다고 다시 받지 않도록 별도 이름으로 둡니다 */
@@ -60,14 +60,29 @@ self.addEventListener('install', (event) => {
       try { await cache.add(new Request(f, { cache: 'reload' })); } catch (e) {}
     }));
     // 본문 미리 받아두기 (실패해도 설치에는 영향 없음)
-    const data = await caches.open(DATA);
-    for (let i = 1; i <= BOOKS; i++) {
-      const url = 'data/books/' + String(i).padStart(2, '0') + '.json';
-      try {
-        if (!(await data.match(url))) await data.add(new Request(url, { cache: 'reload' }));
-      } catch (e) {}
+    // v1.12.24 — 공개 배포본(data/index.json 의 textIncluded:false)에는 본문이 없으므로
+    // 66권 404 요청을 하지 않습니다(설치·활성화가 빨라져 옛 캐시에 머무는 시간이 줄어듭니다).
+    let hasText = true;
+    try {
+      const ir = await cache.match('data/index.json');
+      if (ir) { const ij = await ir.json(); if (ij && ij.textIncluded === false) hasText = false; }
+    } catch (e) {}
+    if (hasText) {
+      const data = await caches.open(DATA);
+      for (let i = 1; i <= BOOKS; i++) {
+        const url = 'data/books/' + String(i).padStart(2, '0') + '.json';
+        try {
+          if (!(await data.match(url))) await data.add(new Request(url, { cache: 'reload' }));
+        } catch (e) {}
+      }
     }
-    await warmFonts().catch(() => {});
+    // 웹글꼴은 4초까지만 기다립니다 — 글꼴 서버가 느려도 새 판 활성화가 막히지 않게
+    try {
+      await Promise.race([
+        warmFonts().catch(() => {}),
+        new Promise((r) => setTimeout(r, 4000)),
+      ]);
+    } catch (e) {}
     self.skipWaiting();
   })());
 });

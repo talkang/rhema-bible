@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.12.23">
+<meta name="app-version" content="1.12.24">
 <meta name="description" content="레마 바이블 — 대화·시·편지 조판과 8색 코드, 다크/화이트로 읽는 표준새번역 성경 앱(PWA).">
 <script>
 /* 저장된 테마·글꼴을 첫 화면 전에 적용합니다 (저장소가 막히면 무시하고 기본값) */
@@ -24,16 +24,93 @@
   r.setAttribute('data-mode',['all','essential','plain'].indexOf(o.mode)>=0?o.mode:'all');
 }catch(e){}})();
 </script>
+<script>
+/* 처음 화면(스플래시) 안전 가드 — v1.12.24
+   app.js 초기화가 늦거나 오류로 멈춰도 스플래시가 화면에 남지 않도록 인라인에서 독립적으로 닫습니다.
+   · 화면을 누르면 즉시 닫힘(pointerdown·touchstart·click) · 최소 1.6초 뒤 반드시 페이드아웃
+   · 최대 3.5초 안전 타임아웃 — 그 뒤에는 opacity 0 + display:none 으로 흔적을 남기지 않습니다. */
+(function(){
+  var MIN = 1600, MAX = 3500, FADE = 480;
+  function nowMs(){ return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  var t0 = nowMs(), boundAt = null, done = false;
+  function sp(){ return document.getElementById('splash'); }
+  function fade(){
+    var el = sp();
+    if (!el) { if (!done && (fade.tries = (fade.tries || 0) + 1) < 12) setTimeout(fade, 120); return; }
+    if (done) return;
+    done = true;
+    el.classList.add('off');
+    el.setAttribute('aria-hidden', 'true');
+    setTimeout(function(){
+      var e2 = sp();
+      if (e2) { e2.style.display = 'none'; e2.style.pointerEvents = 'none'; }
+    }, FADE);
+  }
+  function hide(force){
+    if (done) return;
+    var el = sp();
+    if (!el) return;
+    if (force) { fade(); return; }
+    var base = boundAt != null ? boundAt : t0;
+    var left = MIN - (nowMs() - base);
+    if (left > 0) { setTimeout(fade, left); return; }
+    fade();
+  }
+  function bind(){
+    var el = sp();
+    if (!el || el.__flSpBound) return;
+    el.__flSpBound = true;
+    if (boundAt == null) { boundAt = nowMs(); setTimeout(fade, MIN); }
+    try { el.addEventListener('pointerdown', function(){ fade(); }, { passive: true }); } catch (e) {}
+    try { el.addEventListener('touchstart', function(){ fade(); }, { passive: true }); } catch (e) {}
+    el.addEventListener('click', function(){ fade(); });
+    el.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') fade(); });
+  }
+  window.__flHideSplash = hide;
+  window.__flSplashBind = bind;
+  if (document.readyState === 'loading') {
+    try {
+      var mo = new MutationObserver(function(){ if (sp()) { bind(); mo.disconnect(); } });
+      mo.observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) {}
+    document.addEventListener('DOMContentLoaded', bind);
+  } else bind();
+  /* 최대 3.5초 안전 타임아웃 — 어떤 일이 있어도 스플래시를 확실히 치웁니다 */
+  setTimeout(function(){
+    var el = sp();
+    if (el) {
+      el.classList.add('off');
+      el.style.display = 'none';
+      el.style.pointerEvents = 'none';
+      el.setAttribute('aria-hidden', 'true');
+    }
+    done = true;
+  }, MAX);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&family=Noto+Serif+KR:wght@300..800&display=swap">
-<link rel="manifest" href="manifest.webmanifest?v=1.12.23">
-<link rel="icon" href="assets/icons/favicon-32.png?v=1.12.23" sizes="32x32" type="image/png">
-<link rel="icon" href="assets/icons/favicon.svg?v=1.12.23" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png?v=1.12.23">
-<link rel="stylesheet" href="assets/css/app.css?v=1.12.23">
-<link rel="stylesheet" href="assets/css/print.css?v=1.12.23">
-<link rel="stylesheet" href="assets/css/appendix.css?v=1.12.23">
+<link rel="manifest" href="manifest.webmanifest?v=1.12.24">
+<link rel="icon" href="assets/icons/favicon-32.png?v=1.12.24" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/icons/favicon.svg?v=1.12.24" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png?v=1.12.24">
+<link rel="stylesheet" href="assets/css/app.css?v=1.12.24">
+<link rel="stylesheet" href="assets/css/print.css?v=1.12.24">
+<link rel="stylesheet" href="assets/css/appendix.css?v=1.12.24">
+<style>
+/* 처음 화면(스플래시) — 레마 노트와 같은 규격 (v1.12.24)
+   · 레마 노트(v1.2.10): 아이콘은 화면 정중앙(50%), 박스 폭 clamp(100px, 27.9vw, 152px), 그림자·카드 박스 없음
+   · 두 앱 아이콘 모두 그림이 박스 가로의 약 86%를 차지하므로 같은 박스 크기면 그림 크기도 같습니다
+     (모바일 390px: 박스 108.8px · 그림 약 93px, 태블릿·PC: 152px 상한) */
+   :root{--splash-icon-size:clamp(100px,27.9vw,152px)}
+   #splash{position:fixed;inset:0;z-index:95;background:var(--bg,#0D0F14);overflow:hidden;opacity:1;visibility:visible;transition:opacity .45s ease;cursor:pointer}
+   #splash .splash-icon{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:var(--splash-icon-size);height:var(--splash-icon-size);border:0;border-radius:23%;background:#000;box-shadow:none;display:block}
+   #splash .splash-text{position:absolute;left:0;right:0;top:calc(50% + var(--splash-icon-size) / 2 + 18px);text-align:center}
+   #splash .splash-title{font-family:var(--fam,"Noto Serif KR",Batang,serif);font-weight:700;font-size:22px;letter-spacing:.2em;padding-left:.2em;color:var(--ink,#E9E6DE);margin:0}
+   #splash .splash-sub{font-family:var(--ui,"Noto Sans KR",sans-serif);font-weight:700;font-size:10.5px;letter-spacing:.42em;padding-left:.42em;color:var(--accent,#C9A96A);margin-top:8px}
+   #splash.off{opacity:0;pointer-events:none}
+</style>
 </head>
 <body>
 
@@ -308,7 +385,7 @@
   </div>
   <div class="row">
     <div class="lab">정보</div>
-    <div class="hint" id="appInfoLine" style="text-align:right">불러온 본문의 저작권은 해당 권리자에게 있습니다<br>레마 바이블 · PWA v1.12.23</div>
+    <div class="hint" id="appInfoLine" style="text-align:right">불러온 본문의 저작권은 해당 권리자에게 있습니다<br>레마 바이블 · PWA v1.12.24</div>
   </div>
   <input type="file" id="file-input" accept=".txt,text/plain" hidden>
 </section>
@@ -593,25 +670,26 @@
 <button type="button" id="lpSelBtn" class="lp-selbtn" hidden>✏️ 선택 범위 색 수정</button>
 
 <div class="splash" id="splash" aria-hidden="true">
-  <div class="splash-inner">
-    <img class="splash-icon" src="assets/icons/icon-192.png?v=1.12.23" alt="">
+  <img class="splash-icon" src="assets/icons/icon-192.png?v=1.12.24" alt="" draggable="false">
+  <div class="splash-text">
     <div class="splash-title">레마 바이블</div>
     <div class="splash-sub">RHEMA BIBLE</div>
   </div>
 </div>
+<script>try{window.__flSplashBind&&window.__flSplashBind();}catch(e){}</script>
 
-<script src="assets/js/colorize.js"></script>
-<script src="assets/js/tocmeta.js"></script>
-<script src="assets/js/toc3.js"></script>
-<script src="assets/js/torah.js"></script>
-<script src="assets/js/structure.js"></script>
-<script src="assets/js/genealogy.js"></script>
-<script src="assets/js/kings.js"></script>
-<script src="assets/js/render.js"></script>
-<script src="assets/js/parser.js"></script>
-<script src="assets/js/print.js"></script>
-<script src="assets/js/strong.js"></script>
-<script src="assets/js/appendix.js"></script>
-<script src="assets/js/app.js"></script>
+<script src="assets/js/colorize.js?v=1.12.24"></script>
+<script src="assets/js/tocmeta.js?v=1.12.24"></script>
+<script src="assets/js/toc3.js?v=1.12.24"></script>
+<script src="assets/js/torah.js?v=1.12.24"></script>
+<script src="assets/js/structure.js?v=1.12.24"></script>
+<script src="assets/js/genealogy.js?v=1.12.24"></script>
+<script src="assets/js/kings.js?v=1.12.24"></script>
+<script src="assets/js/render.js?v=1.12.24"></script>
+<script src="assets/js/parser.js?v=1.12.24"></script>
+<script src="assets/js/print.js?v=1.12.24"></script>
+<script src="assets/js/strong.js?v=1.12.24"></script>
+<script src="assets/js/appendix.js?v=1.12.24"></script>
+<script src="assets/js/app.js?v=1.12.24"></script>
 </body>
 </html>

@@ -38,6 +38,7 @@
     builtinIndex: null, // 내장 index.json
     builtinName: '표준새번역',
     builtinMeta: null,  // 내장 책 소개 (장르·개요) — 불러온 번역본에도 붙입니다
+    builtinHasText: true, // 공개 index.json 이 textIncluded:false 이면 false (공개 저장소에는 본문이 없음)
     hasBuiltin: true,   // 내장 본문이 서버에 있는가
     memTr: {},          // 저장소가 막힌 환경에서 이번 실행동안만 쓰는 번역본
     pending: null,      // 이름 입력 대기 {parsed, file, renameId}
@@ -218,6 +219,7 @@
         if (d && Array.isArray(d.books) && d.books.length) {
           S.builtinIndex = d;
           S.builtinName = d.translation || '표준새번역';
+          S.builtinHasText = d.textIncluded !== false;   // 공개 배포본은 본문이 빠져 있습니다
           const map = {};
           for (const b of d.books) map[b.id] = b;
           S.builtinMeta = map;
@@ -4977,6 +4979,7 @@
 
   /* ---------------- 초기화 ---------------- */
   async function init() {
+    try {
     loadSettings();
     applyOptions();
     applyTheme(readTheme(), false);
@@ -4988,7 +4991,7 @@
 
     // 내장 본문이 서버에 있는지 확인하고, 옛 단일 본문이 있으면 번역본으로 옮깁니다
     await loadBuiltinMeta();
-    S.hasBuiltin = !!S.builtinMeta;
+    S.hasBuiltin = !!S.builtinMeta && S.builtinHasText !== false;
     try { await migrateLegacy(); } catch (e) {}
     await loadTrList();
 
@@ -5012,12 +5015,15 @@
       const first = S.index.books[0];
       const bid = pos && bookMeta(pos.b) ? pos.b : first.id;
       const c = pos && pos.c ? pos.c : 1;
-      await go(bid, Math.max(1, Math.min(c, (bookMeta(bid) || first).nc || 1)), { y: pos ? pos.y : 0 });
-      renderBookGrid('ot');
+      try {
+        await go(bid, Math.max(1, Math.min(c, (bookMeta(bid) || first).nc || 1)), { y: pos ? pos.y : 0 });
+        renderBookGrid('ot');
+      } catch (e) { console.error(e); }   // v1.12.24 — 첫 장이 깨져도 스플래시·뒤쪽 초기화는 계속
     } else {
       showWelcome();
     }
-    /* v1.12.23 — 레마 노트와 같은 첫 화면: 최소 1.6초 머문 뒤 부드럽게 걷습니다.
+    } catch (err) { try { console.error(err); } catch (e) {} }   // v1.12.24 — 불러오기 오류가 나도 스플래시·뒤쪽 연결은 계속
+    /* v1.12.24 — 레마 노트와 같은 첫 화면: 최소 1.6초 머문 뒤 부드럽게 걷습니다.
        웹폰트가 준비되면(또는 1.6초가 지나면) 걷되, 스플래시가 뜬 뒤 1.6초가 차기 전에는
        걷지 않습니다. 화면을 한 번 누르면 아래의 hideSplash 가 곧바로 닫습니다. */
     try {
@@ -5568,15 +5574,33 @@
     }
   };
 
-  /* 처음 화면(스플래시) — 레마 노트와 같습니다 (v1.12.23): 최소 1.6초 머문 뒤 부드럽게 걷고,
-     화면을 한 번 누르면 바로 닫습니다. 스플래시는 스크립트보다 위에 있어 여기서 바로 잡습니다. */
+  /* 처음 화면(스플래시) — 레마 노트와 같습니다 (v1.12.24): 최소 1.6초 머문 뒤 부드럽게 걷고,
+     화면을 한 번 누르면 바로 닫습니다. 실제 닫기는 index.html 인라인 가드(window.__flHideSplash)가
+     맡습니다 — 초기화가 늦거나 오류가 나도 인라인 타이머가 최소 1.6초·최대 3.5초 안에 반드시 걷습니다. */
   const SPLASH_MIN_MS = 1600;
   const splashStarted = Date.now();
   const splashEl = $('#splash');
   const hideSplash = () => {
-    if (splashEl && !splashEl.classList.contains('off')) splashEl.classList.add('off');
+    if (window.__flHideSplash) {
+      try { window.__flHideSplash(); return; } catch (e) {}
+    }
+    if (splashEl && !splashEl.classList.contains('off')) {
+      splashEl.classList.add('off');
+      setTimeout(() => { if (splashEl) splashEl.style.display = 'none'; }, 520);
+    }
   };
-  if (splashEl) splashEl.addEventListener('click', hideSplash);
+  if (splashEl) {
+    splashEl.addEventListener('click', hideSplash);
+    if (window.__flSplashBind) { try { window.__flSplashBind(); } catch (e) {} }
+  }
 
-  document.addEventListener('DOMContentLoaded', init);
+  /* v1.12.24 — init 이 어디서 멈춰도 스플래시를 닫고 오류를 삼키지 않고 남깁니다 */
+  document.addEventListener('DOMContentLoaded', () => {
+    Promise.resolve()
+      .then(init)
+      .catch((err) => {
+        try { console.error(err); } catch (e) {}
+        hideSplash();
+      });
+  });
 })();
