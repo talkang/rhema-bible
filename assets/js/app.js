@@ -3306,6 +3306,8 @@
       if (standalone || window.opener) window.close();
     } catch (e) {}
     try { history.back(); } catch (e) {}
+    /* 어떤 이유로 popstate 가 오지 않아도 «빠져나가는 중» 표시가 남지 않게 */
+    setTimeout(() => { exitArmed = false; }, 2500);
   }
 
   /* ---------------- 목차 (3단: 책 | 장 | 절) ---------------- */
