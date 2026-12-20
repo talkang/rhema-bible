@@ -1164,6 +1164,7 @@ html[data-mode="essential"] .c-name{color:var(--ink)}
   transition:opacity .18s ease;
 }
 .exit-confirm.on{opacity:1;pointer-events:auto}
+.exit-confirm:focus{outline:none}
 .exit-card{
   width:min(84vw,330px);
   padding:24px 20px 18px;

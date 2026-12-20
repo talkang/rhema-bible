@@ -3281,8 +3281,8 @@
     if (!el || el.classList.contains('on')) return;
     el.removeAttribute('aria-hidden');
     el.classList.add('on');
-    const c = $('#exitCancel');
-    if (c) { try { c.focus({ preventScroll: true }); } catch (e) {} }
+    /* 초점은 카드 자체로 옮겨(초기 초점은 «취소» 쪽이 아니라 대화상자) 버튼에 테두리가 생기지 않게 */
+    try { el.focus({ preventScroll: true }); } catch (e) {}
   }
   function closeExitConfirm() {
     const el = $('#exitConfirm');
