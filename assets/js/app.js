@@ -2222,7 +2222,7 @@
     const btn = $('#btn-dict');
     if (btn) btn.onclick = openDictSheet;
     const cl = $('#dict-close');
-    if (cl) cl.onclick = closeSheets;
+    if (cl) cl.onclick = () => closeSheets();
 
     const add = $('#dictAdd');
     const input = $('#dictWord');
@@ -3225,6 +3225,14 @@
       sec.insertBefore(bar, grab ? grab.nextSibling : sec.firstChild);
     });
   }
+  /* v1.12.26 — «우리가 직접 부른 history.back()» 이라는 표시.
+     시트·부록을 닫기 단추로 닫을 때도 popstate 가 오기 때문에, 이 표시가 있는 동안의
+     popstate 는 뒤로가기로 치지 않고 건너뜁니다(종료 확인이 엉뚱하게 뜨지 않게).
+     appendix.js 의 close() 도 같은 표시를 씁니다. */
+  function noteSelfBack() {
+    window.__flSelfBack = (window.__flSelfBack || 0) + 1;
+    window.__flSelfBackAt = Date.now();
+  }
   function closeSheets(fromPop) {
     const had = sheetOpen || !!document.querySelector('.sheet.on');
     $$('.sheet').forEach(s => s.classList.remove('on'));
@@ -3234,6 +3242,7 @@
     /* v1.12.6 — 현재 기록이 «우리가 세운 시트 칸»일 때만 history.back() 을 부릅니다.
        그렇지 않으면 history.back() 이 앱 자체를 종료시킬 수 있습니다. */
     if (had && !fromPop && history.state && history.state.fl === 'sheet') {
+      noteSelfBack();
       try { history.back(); } catch (e) {}
     }
   }
@@ -3253,6 +3262,50 @@
     window.addEventListener('popstate', run);
     closeSheets();
     setTimeout(run, 220);
+  }
+
+  /* ---------------- 뒤로가기 종료 확인 (v1.12.26) ---------------- */
+  /* 루트(본문)에서 기기 뒤로가기가 앱을 바로 닫지 않고 «레마 바이블을 종료할까요?» 를 먼저 묻습니다.
+     기록 구조: [앱 첫 칸 A] ← [가드 {fl:'app'}]  (시트를 열면 그 위에 {fl:'sheet'} 칸)
+     · 루트에서 popstate → 종료 확인을 띄우고 가드를 다시 세웁니다.
+     · 취소·바깥·ESC·다시 뒤로가기 → 카드만 닫고 가드를 유지합니다.
+     · 종료 → exitArmed 를 세우고 history.back(). popstate 에서 앱 기록({fl})을 지나
+       앱 첫 칸에 닿으면 한 번 더 물러나 이전 페이지로 빠져나갑니다. */
+  let exitArmed = false;
+  function exitConfirmOn() {
+    const el = $('#exitConfirm');
+    return !!(el && el.classList.contains('on'));
+  }
+  function openExitConfirm() {
+    const el = $('#exitConfirm');
+    if (!el || el.classList.contains('on')) return;
+    el.removeAttribute('aria-hidden');
+    el.classList.add('on');
+    const c = $('#exitCancel');
+    if (c) { try { c.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeExitConfirm() {
+    const el = $('#exitConfirm');
+    if (!el) return;
+    el.classList.remove('on');
+    el.setAttribute('aria-hidden', 'true');
+  }
+  /* 앱 기록의 «가드» 칸을 다시 세웁니다 — 이미 가드({fl:'app'}) 위면 그대로 둡니다 */
+  function ensureRootGuard() {
+    const st = history.state;
+    if (st && st.fl === 'app') return;
+    try { history.pushState({ fl: 'app' }, ''); } catch (e) {}
+  }
+  function exitApp() {
+    closeExitConfirm();
+    exitArmed = true;
+    /* 설치해 쓴 PWA(standalone)나 스크립트로 연 창은 session history 에 문서가 하나뿐이라
+       window.close() 가 바로 닫아 줍니다. 일반 브라우저 탭에서는 경고만 남기므로 시도하지 않습니다. */
+    try {
+      const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      if (standalone || window.opener) window.close();
+    } catch (e) {}
+    try { history.back(); } catch (e) {}
   }
 
   /* ---------------- 목차 (3단: 책 | 장 | 절) ---------------- */
@@ -5044,7 +5097,13 @@
       qfHardReset();                 // 빠른 찾기는 늘 깨끗한 상태로 (v1.11.32)
       openSheet('sheet-menu');
     };
-    $('#veil').onclick = closeSheets;
+    $('#veil').onclick = () => closeSheets();
+    /* v1.12.26 — 뒤로가기 종료 확인 카드: 취소 · 종료 · 바깥(배경) 누르면 취소 */
+    if ($('#exitCancel')) $('#exitCancel').onclick = closeExitConfirm;
+    if ($('#exitOk')) $('#exitOk').onclick = exitApp;
+    if ($('#exitConfirm')) $('#exitConfirm').addEventListener('click', e => {
+      if (e.target === $('#exitConfirm')) closeExitConfirm();
+    });
     /* 토라포션 · 부록 — 한 번 누르면 열리고 다시 누르면 접힙니다 */
     $('#menu-torah').onclick = () => {
       const on = $('#menu-torah').classList.contains('on');
@@ -5423,17 +5482,56 @@
     /* v1.11.40 — 앱 첫 화면에도 기록을 한 칸 세워 둡니다. 시트·부록을 모두 닫은 뒤
        뒤로가기 한 번에 앱이 끝나지 않고 앱 안으로 한 번 돌아옵니다. */
     try { history.pushState({ fl: 'app' }, ''); } catch (e) {}
-    // 뒤로 가기 → 시트 한 단계 (되돌아갈 곳이 없으면 시트를 닫고 본문으로)
+    /* v1.12.26 — 뒤로 가기 처리 순서
+       ① «종료» 로 빠져나가는 중이면 앱 기록을 지나 이전 페이지로
+       ② 우리가 직접 부른 back(시트·부록 닫기 단추)은 건너뜀
+       ③ 부록·찬송가 오버레이(#apx)는 그 화면의 popstate 가 맡음
+       ④ 출력/PDF 모달(#fl-modal)은 먼저 닫음
+       ⑤ 열린 시트는 한 단계 물러나거나 닫음 (v1.12.6)
+       ⑥ 종료 확인 카드가 떠 있으면 카드만 닫음
+       ⑦ 루트(본문)면 종료 확인을 띄우고 가드를 다시 세웁니다. */
     window.addEventListener('popstate', () => {
-      /* v1.12.6 — 기억값(sheetOpen)이 아니라 «화면»도 함께 봅니다. 기억값이 어긋났을 때
-         시트가 떠 있는데도 그냥 지나가며 앱이 닫히던 자리를 막습니다. */
-      if (!sheetOpen && !document.querySelector('.sheet.on')) return;
-      if (overlayOn()) return;                 // 부록·출력 화면이 위에 떠 있으면 그 화면이 맡습니다
-      if (sheetStepBack()) {
-        try { history.pushState({ fl: 'sheet' }, ''); } catch (e) {}   // 시트가 남아 있으니 자리를 다시 세워 둡니다
+      if (exitArmed) {
+        const st = history.state;
+        if (st && (st.fl === 'app' || st.fl === 'sheet')) {
+          try { history.back(); } catch (e) {}     // 아직 앱 기록 위 — 한 칸 더
+          return;
+        }
+        exitArmed = false;
+        try { history.back(); } catch (e) {}       // 앱 첫 칸 — 이전 페이지로 빠져나갑니다
         return;
       }
-      closeSheets(true);
+      const selfN = window.__flSelfBack || 0;
+      if (selfN > 0) {
+        window.__flSelfBack = selfN - 1;
+        if (Date.now() - (window.__flSelfBackAt || 0) < 2000) return;
+        window.__flSelfBack = 0;
+      }
+      const apx = document.getElementById('apx');
+      if (apx && apx.classList.contains('on')) return;               // 부록·찬송가 화면이 맡습니다
+      const pm = document.getElementById('fl-modal');
+      if (pm && pm.classList.contains('on')) {                       // 출력/PDF 모달은 먼저 닫습니다
+        ensureRootGuard();
+        try { if (window.FLPrint) window.FLPrint.close(); } catch (e) {}
+        return;
+      }
+      /* v1.12.6 — 기억값(sheetOpen)이 아니라 «화면»도 함께 봅니다. 기억값이 어긋났을 때
+         시트가 떠 있는데도 그냥 지나가며 앱이 닫히던 자리를 막습니다. */
+      if (sheetOpen || document.querySelector('.sheet.on')) {
+        if (sheetStepBack()) {
+          try { history.pushState({ fl: 'sheet' }, ''); } catch (e) {}   // 시트가 남아 있으니 자리를 다시 세워 둡니다
+          return;
+        }
+        closeSheets(true);
+        return;
+      }
+      if (exitConfirmOn()) {                                         // 카드가 떠 있으면 뒤로가기는 «카드만 닫기»
+        closeExitConfirm();
+        ensureRootGuard();
+        return;
+      }
+      openExitConfirm();                                             // 루트 — 앱을 바로 닫지 않고 한 번 더 묻습니다
+      ensureRootGuard();
     });
     /* v1.12.6 — 크롬의 History Manipulation Intervention 은 «사용자 제스처 없이» 부른
        pushState 를 무시합니다. 첫 터치·클릭·키 입력 때 기록이 비어 있으면 {fl:'app'} 칸을
@@ -5454,15 +5552,20 @@
     // 키보드
     window.addEventListener('keydown', e => {
       if (e.target.matches('input,textarea')) return;
+      if (e.key === 'Escape') {
+        if (exitConfirmOn()) { closeExitConfirm(); return; }
+        if (!overlayOn()) sheetBack();
+        return;
+      }
+      if (exitConfirmOn()) return;         // 종료 확인이 떠 있으면 좌우 키로 장을 넘기지 않습니다
       if (e.key === 'ArrowRight') nextChapter(1);
       if (e.key === 'ArrowLeft') nextChapter(-1);
-      if (e.key === 'Escape' && !overlayOn()) sheetBack();
     });
 
     // 앱 설치 (설정 메뉴 아래 행 — 항상 보임)
     refreshInstallUI();
     if ($('#btn-install')) $('#btn-install').onclick = doInstall;
-    if ($('#btn-install-close')) $('#btn-install-close').onclick = closeSheets;
+    if ($('#btn-install-close')) $('#btn-install-close').onclick = () => closeSheets();
 
     // 최신 버전으로 새로고침 (설정 시트) — 이전 캐시에 갇혔을 때 한 번에 벗어납니다
     if ($('#btn-refresh')) $('#btn-refresh').onclick = hardRefresh;

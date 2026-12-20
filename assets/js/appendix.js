@@ -149,7 +149,13 @@
     var had = S.stack.length;
     S.stack = [];
     window.removeEventListener('popstate', onPop);
-    if (APX_HIST && !fromPop && had) { try { history.back(); } catch (e) {} }
+    if (APX_HIST && !fromPop && had) {
+      /* v1.12.26 — app.js 의 뒤로가기 처리에 «우리가 직접 부른 back» 이라고 알립니다.
+         (닫기 단추로 부록을 닫을 때 종료 확인이 뜨지 않게) */
+      window.__flSelfBack = (window.__flSelfBack || 0) + 1;
+      window.__flSelfBackAt = Date.now();
+      try { history.back(); } catch (e) {}
+    }
   }
 
   function paint() {

@@ -1150,6 +1150,67 @@ html[data-mode="essential"] .c-name{color:var(--ink)}
 }
 .sheet h2 .sub{font-family:var(--ui);font-size:10.5px;color:var(--ink-faint);letter-spacing:.1em}
 
+/* =========================================================
+   뒤로가기 종료 확인 카드 (v1.12.26)
+   루트(본문)에서 기기 뒤로가기를 누르면 앱을 바로 닫지 않고 한 번 더 묻습니다.
+   ========================================================= */
+.exit-confirm{
+  position:fixed;inset:0;z-index:120;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px;
+  background:var(--veil);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  opacity:0;pointer-events:none;
+  transition:opacity .18s ease;
+}
+.exit-confirm.on{opacity:1;pointer-events:auto}
+.exit-card{
+  width:min(84vw,330px);
+  padding:24px 20px 18px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:20px;
+  box-shadow:var(--sheet-shadow-lg);
+  text-align:center;
+  transform:translateY(10px) scale(.96);
+  opacity:0;
+  transition:transform .22s cubic-bezier(.22,.9,.25,1),opacity .18s ease;
+}
+.exit-confirm.on .exit-card{transform:none;opacity:1}
+.exit-ic{
+  display:block;width:48px;height:48px;margin:0 auto 13px;
+  border-radius:14px;border:1px solid var(--line-strong);
+  box-shadow:0 6px 18px rgba(0,0,0,.28);
+}
+[data-theme="light"] .exit-ic{box-shadow:0 6px 16px rgba(15,20,30,.16)}
+.exit-title{
+  margin:0 0 6px;
+  font-family:var(--fam);font-size:17px;font-weight:600;
+  letter-spacing:.02em;line-height:1.45;color:var(--text-strong);
+  word-break:keep-all;
+}
+.exit-sub{
+  margin:0 0 20px;
+  font-family:var(--ui);font-size:11.5px;line-height:1.6;
+  letter-spacing:.01em;color:var(--ink-dim);
+  word-break:keep-all;
+}
+.exit-acts{display:flex;gap:8px}
+.exit-btn{
+  flex:1;height:44px;border-radius:12px;
+  font-family:var(--ui);font-size:13.5px;font-weight:600;letter-spacing:.06em;
+  border:1px solid var(--border);background:var(--field);color:var(--ink-2);
+  transition:background .15s,border-color .15s,color .15s;
+}
+.exit-btn:active{background:var(--press)}
+.exit-ok{
+  border-color:var(--accent-line);background:var(--accent-bg);color:var(--accent);
+}
+.exit-ok:active{background:var(--field-on)}
+@media (prefers-reduced-motion:reduce){
+  .exit-confirm,.exit-card{transition:none}
+}
+
 /* 목차 */
 /* v1.11.33 — 탭 이름이 두 줄로 꺾이지 않게(「토라포 / 션」) — 한 줄 고정 + 자간·여백을 줄입니다 */
 .tabs{display:flex;gap:6px;margin-bottom:12px}
