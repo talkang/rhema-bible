@@ -4269,6 +4269,12 @@
     }
     const token = ++searchToken;
     const lows = terms.map(t => t.toLowerCase());
+    /* v1.12.27 — 공개 배포본처럼 아직 본문이 없는 기기에서도 오류 없이 안내합니다 */
+    if (!S.index || !S.index.books || !S.index.books.length) {
+      if (cond) { cond.hidden = true; cond.innerHTML = ''; }
+      box.innerHTML = '<div class="empty">먼저 성경 본문을 불러와 주세요</div>';
+      return;
+    }
     if (cond) { cond.hidden = false; cond.innerHTML = searchCondHtml(terms, mode, null); }
     box.innerHTML = '<div class="empty">검색 중…</div>';
     const hits = [];
