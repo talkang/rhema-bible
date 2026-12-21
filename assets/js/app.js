@@ -3172,6 +3172,8 @@
     if (!el) return;
     // 읽기 설정은 열 때마다 번역본 목록을 접은 채로 시작합니다
     if (id === 'sheet-settings') { setTrOpen(false); syncPrintSection(); }
+    // v1.12.27 — 찾기 시트는 열 때마다 빈 검색 칸으로 시작합니다
+    if (id === 'sheet-search') resetSearchSheet();
     el.scrollTop = 0;
     sheetOpen = true;
     /* v1.12.6 — 시트가 뜨면 «지금 기록 상태»가 {fl:'sheet'} 인지까지 봅니다.
@@ -4195,6 +4197,22 @@
     });
   }
 
+  /* v1.12.27 — 찾기 창을 다시 열 때 이전 검색어·조건·결과를 깨끗이 비웁니다.
+     검색 범위(searchScope)와 AND/OR 선택은 그대로 둡니다. */
+  function resetSearchSheet() {
+    SEARCH_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    searchToken++;                                  // 돌고 있던 검색 무효화
+    const cond = $('#searchCond');
+    if (cond) { cond.hidden = true; cond.innerHTML = ''; }
+    const box = $('#searchResults');
+    if (box) box.innerHTML = '';
+    syncSearchClear();
+    renderSearchScope();
+  }
+
   function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
   /* 한 절에서 입력한 단어를 모두 <mark> 로 감쌉니다 */
@@ -5130,6 +5148,7 @@
     $('#btn-prev').onclick = () => nextChapter(-1);
     $('#btn-next').onclick = () => nextChapter(1);
     $('#btn-search').onclick = () => {
+      resetSearchSheet();                     // v1.12.27 — 다시 들어가면 검색어·결과 초기화
       openSheet('sheet-search'); syncSearchClear(); renderSearchScope();
       setTimeout(() => $('#searchInput').focus(), 300);
     };
