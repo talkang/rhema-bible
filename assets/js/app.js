@@ -848,6 +848,7 @@
       if (m) v.id = contVerseId(bk, ch, m[1]);
     });
     if (window.FLKings) FLKings.decorate(el, bk, ch);
+    try { hlApplyRoot(el, bk, ch); } catch (e) {}
     return el;
   }
 
@@ -1157,6 +1158,7 @@
         body + (xrItems ? FLRender.xrefChapterHtml(xrItems) : '');
       stampIds();
       if (window.FLKings) FLKings.decorate($('#chapter'), bookId, chap);
+      try { hlApplyRoot($('#chapter'), bookId, chap); } catch (e) {}
     }
     if (!opts.keepScroll) window.scrollTo(0, opts.y || 0);
     if (opts.verse) jumpToVerse(opts.verse);
@@ -2037,6 +2039,10 @@
     if (row) row.hidden = !on;
     document.documentElement.setAttribute('data-admin', on ? '1' : '0');
     if (!on) lpSelBtnHide();
+    /* v1.12.28 — 관리자 사전 모드에서는 드래그 하이라이트·복사·전송 바를 멈춥니다.
+       모드를 끄면 새로고침 없이 바로 다시 살아납니다. */
+    if (on) hlBarHide();
+    else setTimeout(() => { try { hlBarSync(); } catch (e) {} }, 30);
     /* 절 정보 시트의 「✏️ 단어 색」 탭 — 관리자 모드에서만 보입니다 */
     const tab = document.querySelector('#verseTabs button[data-vtab="dict"]');
     if (tab) tab.hidden = !on || !VS.vn;
@@ -3135,6 +3141,458 @@
     }, { passive: true, capture: true });
   }
 
+  /* ---------------- 드래그 하이라이트 · 복사 · 전송 (v1.12.28) ----------------
+     본문에서 원하는 장·절을 드래그로 고르면 선택 영역 위(자리가 모자라면 하단 메뉴 바로 위
+     중앙)에 미니멀한 플로팅 바가 떠서 형광펜 색(노랑·초록·하늘·분홍·보라)을 칠하거나,
+     고른 본문을 그대로 복사·전송(공유)합니다.
+     · 저장: localStorage fl.hl.v1 — "번역본|책|장|절" → [[start,end,color], ...]
+       (절 번호·각주/관주/난외주 배지·따옴표 표식(.qm)을 뺀 순수 본문 글자 오프셋)
+     · 관리자 사전 모드(DICT.admin)에서는 이 바가 뜨지 않고 기능 전체가 멈춥니다 —
+       관리자 모드를 끄면 새로고침 없이 바로 다시 살아납니다.
+     · 화면 분할 비교(cmp)에서는 여러 번역본이 섞이므로 이 기능을 잠시 멈춥니다. */
+  const LS_HL = 'fl.hl.v1';
+  const HL_COLORS = ['y', 'g', 'b', 'p', 'v'];
+  const HL = { data: {}, info: null, t: 0, st: 0, held: 0, on: false };
+
+  function hlLoad() {
+    HL.data = {};
+    try {
+      const d = JSON.parse(localStorage.getItem(LS_HL) || '{}') || {};
+      if (!d || typeof d !== 'object') return;
+      for (const k in d) {
+        const arr = d[k];
+        if (!Array.isArray(arr)) continue;
+        const list = hlNorm(arr, 1e9);
+        if (list.length) HL.data[k] = list;
+      }
+    } catch (e) { HL.data = {}; }
+  }
+  function hlSave() {
+    try { localStorage.setItem(LS_HL, JSON.stringify(HL.data)); } catch (e) {}
+  }
+  function hlKey(bk, ch, v) {
+    return S.trId + '|' + p2(bk) + '|' + (+ch) + '|' + (+v);
+  }
+  function hlNorm(list, maxLen) {
+    const arr = (list || [])
+      .map(it => [Math.max(0, Math.floor(+it[0] || 0)), Math.max(0, Math.floor(+it[1] || 0)), String(it[2] || 'y')])
+      .filter(it => it[1] > it[0] && HL_COLORS.indexOf(it[2]) >= 0)
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const out = [];
+    let end = 0;
+    for (const it of arr) {
+      let s = it[0], e = it[1], c = it[2];
+      if (maxLen && e > maxLen) e = maxLen;
+      if (s < end) s = end;
+      if (e <= s) continue;
+      out.push([s, e, c]);
+      end = e;
+    }
+    return out;
+  }
+  function hlSubtract(list, s, e) {
+    const out = [];
+    for (const it of (list || [])) {
+      const a = it[0], b = it[1], c = it[2];
+      if (b <= s || a >= e) { out.push([a, b, c]); continue; }
+      if (a < s) out.push([a, s, c]);
+      if (b > e) out.push([e, b, c]);
+    }
+    return out;
+  }
+
+  /* 한 장(또는 이어 읽기의 한 section)을 훑어 절마다 «순수 본문 글자열»과
+     그 글자열이 놓인 텍스트 노드 목록을 만듭니다.
+     · 절 번호(sup.vn · .gutter), 각주·관주·난외주 배지 버튼, 따옴표 표식(.qm)은 뺍니다.
+       (원어 단추 button.wst 는 글자 자체라서 포함합니다.)
+     · 같은 절이 여러 블록(이어지는 문단·시 줄·족보 줄)에 나뉘면 사이에 공백 한 글자를 둡니다. */
+  function hlStreams(root) {
+    const byV = new Map();
+    if (!root) return { byV: byV };
+    const marks = Array.from(root.querySelectorAll('sup.vn[data-v], .gutter[data-v]'))
+      .filter(m => m.closest('p.v, .st, .gen-l'));
+    let curV = 0, mi = 0, cur = null;
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let tn;
+    while ((tn = walk.nextNode())) {
+      while (mi < marks.length &&
+             (marks[mi].compareDocumentPosition(tn) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+        curV = +marks[mi].dataset.v || 0; mi++;
+      }
+      if (!curV || !tn.data) continue;
+      const pe = tn.parentElement;
+      if (!pe) continue;
+      if (!pe.closest('p.v, .st, .gen-l')) continue;
+      if (pe.closest('sup.vn, .gutter, .qm, button:not(.wst)')) continue;
+      const block = pe.closest('p.v, .ln, .gen-l') || pe.closest('.st');
+      if (!cur || cur.v !== curV) {
+        cur = byV.get(curV);
+        if (!cur) { cur = { v: curV, text: '', segs: [], lastBlock: null }; byV.set(curV, cur); }
+      }
+      if (cur.lastBlock && block && cur.lastBlock !== block) cur.text += ' ';
+      const start = cur.text.length;
+      cur.text += tn.data;
+      cur.segs.push({ tn: tn, start: start, len: tn.data.length });
+      cur.lastBlock = block;
+    }
+    return { byV: byV };
+  }
+
+  function hlWrapSeg(tn, intervals) {
+    const data = tn.data;
+    if (!data || !intervals.length) return;
+    const parent = tn.parentNode;
+    if (!parent) return;
+    const ints = intervals.slice().sort((a, b) => a[0] - b[0]);
+    const frag = document.createDocumentFragment();
+    let pos = 0;
+    for (const it of ints) {
+      const a = Math.max(0, Math.min(data.length, it[0]));
+      const b = Math.max(0, Math.min(data.length, it[1]));
+      if (b <= a) continue;
+      if (a > pos) frag.appendChild(document.createTextNode(data.slice(pos, a)));
+      const m = document.createElement('mark');
+      m.className = 'hl hl-' + it[2];
+      m.textContent = data.slice(a, b);
+      frag.appendChild(m);
+      pos = b;
+    }
+    if (pos < data.length) frag.appendChild(document.createTextNode(data.slice(pos)));
+    parent.replaceChild(frag, tn);
+  }
+
+  /* 저장된 하이라이트를 새로 그린 본문(DOM)에 입힙니다 */
+  function hlApplyRoot(root, bk, ch) {
+    if (!root || cmpActive()) return;
+    let st;
+    try { st = hlStreams(root); } catch (e) { return; }
+    for (const [v, vs] of st.byV) {
+      const list = HL.data[hlKey(bk, ch, v)];
+      if (!list || !list.length) continue;
+      const norm = hlNorm(list, vs.text.length);
+      if (!norm.length) continue;
+      for (const seg of vs.segs) {
+        const ints = [];
+        for (const it of norm) {
+          const a = Math.max(it[0], seg.start);
+          const b = Math.min(it[1], seg.start + seg.len);
+          if (a < b) ints.push([a - seg.start, b - seg.start, it[2]]);
+        }
+        if (ints.length) hlWrapSeg(seg.tn, ints);
+      }
+    }
+  }
+
+  function hlUnwrap(root) {
+    if (!root) return;
+    const marks = Array.from(root.querySelectorAll('mark.hl'));
+    const parents = new Set();
+    for (const m of marks) {
+      const p = m.parentNode;
+      if (!p) continue;
+      while (m.firstChild) p.insertBefore(m.firstChild, m);
+      p.removeChild(m);
+      parents.add(p);
+    }
+    parents.forEach(p => { try { p.normalize(); } catch (e) {} });
+  }
+
+  function hlRootMeta(root) {
+    if (root && root.dataset && root.dataset.bk) return { bk: root.dataset.bk, ch: +root.dataset.ch };
+    return { bk: S.bookId, ch: S.chap };
+  }
+
+  function hlRefreshRoots(roots) {
+    const seen = new Set();
+    for (const root of (roots || [])) {
+      if (!root || seen.has(root)) continue;
+      seen.add(root);
+      hlUnwrap(root);
+      const m = hlRootMeta(root);
+      hlApplyRoot(root, m.bk, m.ch);
+    }
+  }
+
+  /* 텍스트 노드와 선택 범위가 겹치는 글자 구간 [from,to) (노드 안 오프셋) */
+  function hlNodeIntersect(tn, range) {
+    const len = tn.data.length;
+    if (!len) return null;
+    const nr = document.createRange();
+    nr.setStart(tn, 0); nr.setEnd(tn, len);
+    /* END_TO_START = r.start 와 nr.end 비교, START_TO_END = r.end 와 nr.start 비교 */
+    if (nr.compareBoundaryPoints(Range.END_TO_START, range) >= 0) return null;
+    if (nr.compareBoundaryPoints(Range.START_TO_END, range) <= 0) return null;
+    let a = 0, b = len;
+    if (range.startContainer === tn) a = Math.max(0, Math.min(len, range.startOffset));
+    if (range.endContainer === tn) b = Math.max(0, Math.min(len, range.endOffset));
+    return b > a ? [a, b] : null;
+  }
+
+  function hlBookName(bk) {
+    const b = S.books[S.trId + ':' + bk];
+    if (b && b.name) return b.name;
+    const m = S.index ? bookMeta(bk) : null;
+    if (m && m.name) return m.name;
+    if (S.book && p2(S.bookId) === p2(bk) && S.book.name) return S.book.name;
+    return '성경';
+  }
+
+  /* 지금 드래그로 고른 범위 — 관리자 모드이거나 본문 밖이면 null */
+  function hlSelInfo() {
+    if (DICT.admin) return null;
+    if (document.body.classList.contains('cmp-on') || cmpActive()) return null;
+    if (sheetOpen || overlayOn() || document.querySelector('#exitConfirm.on')) return null;
+    const box = $('#chapter');
+    if (!box) return null;
+    let sel = null;
+    try { sel = window.getSelection(); } catch (e) { return null; }
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+    let r = null;
+    try { r = sel.getRangeAt(0); } catch (e) { return null; }
+    if (!r || r.collapsed) return null;
+    if (!box.contains(r.startContainer) || !box.contains(r.endContainer)) return null;
+
+    const conts = Array.from(box.querySelectorAll('.cont-chap'));
+    const roots = conts.length ? conts : [box];
+    const entries = [];
+    for (const root of roots) {
+      const meta = hlRootMeta(root);
+      let st;
+      try { st = hlStreams(root); } catch (e) { continue; }
+      for (const [v, vs] of st.byV) {
+        let min = -1, max = -1;
+        for (const seg of vs.segs) {
+          const ov = hlNodeIntersect(seg.tn, r);
+          if (!ov) continue;
+          const a = seg.start + ov[0], b = seg.start + ov[1];
+          if (min < 0 || a < min) min = a;
+          if (b > max) max = b;
+        }
+        if (min < 0) continue;
+        let s = min, e = max;
+        while (s < e && /\s/.test(vs.text.charAt(s))) s++;
+        while (e > s && /\s/.test(vs.text.charAt(e - 1))) e--;
+        if (e <= s) continue;
+        entries.push({ root: root, bk: meta.bk, ch: meta.ch, v: v, s: s, e: e, text: vs.text.slice(s, e) });
+      }
+    }
+    if (!entries.length) return null;
+
+    let rect = null, firstRect = null, lastRect = null;
+    try { rect = r.getBoundingClientRect(); } catch (e) {}
+    try {
+      const rs = Array.prototype.slice.call(r.getClientRects()).filter(x => x.width > 0 && x.height > 0);
+      if (rs.length) { firstRect = rs[0]; lastRect = rs[rs.length - 1]; }
+    } catch (e) {}
+    if (!rect || (!rect.width && !rect.height)) rect = firstRect || lastRect;
+    if (!rect || (!rect.width && !rect.height)) return null;
+
+    let hasExisting = false;
+    for (const en of entries) {
+      const list = HL.data[hlKey(en.bk, en.ch, en.v)] || [];
+      if (list.some(it => it[0] < en.e && it[1] > en.s)) { hasExisting = true; break; }
+    }
+
+    const first = entries[0], last = entries[entries.length - 1];
+    const bn1 = hlBookName(first.bk), bn2 = hlBookName(last.bk);
+    let ref;
+    if (first.bk === last.bk) {
+      if (first.ch === last.ch) {
+        ref = bn1 + ' ' + first.ch + ':' + first.v + (first.v !== last.v ? '~' + last.v : '');
+      } else {
+        ref = bn1 + ' ' + first.ch + ':' + first.v + '~' + last.ch + ':' + last.v;
+      }
+    } else {
+      ref = bn1 + ' ' + first.ch + ':' + first.v + '~' + bn2 + ' ' + last.ch + ':' + last.v;
+    }
+    const tr = trName(S.trId) || '표준새번역';
+    const refLabel = ref + ' · ' + tr;
+    const lines = entries.map(en => {
+      if (entries.length <= 1) return en.text;
+      const sameCh = en.bk === first.bk && en.ch === first.ch;
+      return (sameCh ? en.v : en.ch + ':' + en.v) + ' ' + en.text;
+    });
+    const shareText = '[' + refLabel + ']\n' + lines.join('\n');
+    return {
+      entries: entries, roots: roots,
+      rect: rect, firstRect: firstRect || rect, lastRect: lastRect || rect,
+      hasExisting: hasExisting, refLabel: refLabel, shareText: shareText
+    };
+  }
+
+  function hlClearSelection() {
+    try {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount) sel.removeAllRanges();
+    } catch (e) {}
+    HL.info = null;
+    const b = $('#hlBar');
+    if (b) b.hidden = true;
+  }
+
+  function hlBarHide() {
+    const b = $('#hlBar');
+    if (b) b.hidden = true;
+    HL.info = null;
+  }
+
+  function hlBarSync() {
+    const b = $('#hlBar');
+    if (!b) return;
+    if (DICT.admin || sheetOpen || cmpActive() || overlayOn() ||
+        document.body.classList.contains('cmp-on') || document.querySelector('#exitConfirm.on')) {
+      hlBarHide(); return;
+    }
+    const info = hlSelInfo();
+    if (!info) { hlBarHide(); return; }
+    HL.info = info;
+    const clr = $('#hlClear');
+    if (clr) clr.hidden = !info.hasExisting;
+    b.hidden = false;
+    const w = b.offsetWidth || 270, h = b.offsetHeight || 42;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const bar = document.querySelector('header.bar');
+    const topSafe = Math.max(6, (bar ? bar.getBoundingClientRect().bottom : 0) + 6);
+    const first = info.firstRect || info.rect;
+    let left, top;
+    const above = first.top - h - 12;
+    if (above >= topSafe) {
+      left = first.left + first.width / 2 - w / 2;
+      top = above;
+    } else {
+      const bottomEl = document.querySelector('.bottom');
+      const bh = bottomEl ? bottomEl.getBoundingClientRect().height : 56;
+      left = (vw - w) / 2;
+      top = vh - bh - 18 - h;
+    }
+    left = Math.max(8, Math.min(left, vw - w - 8));
+    top = Math.max(topSafe, Math.min(top, vh - h - 8));
+    b.style.left = Math.round(left) + 'px';
+    b.style.top = Math.round(top) + 'px';
+  }
+
+  function hlApplyColor(info, color) {
+    if (!info || DICT.admin || HL_COLORS.indexOf(color) < 0) return;
+    const entries = info.entries;
+    const roots = entries.map(e => e.root);
+    hlClearSelection();
+    for (const en of entries) {
+      const key = hlKey(en.bk, en.ch, en.v);
+      let list = HL.data[key] || [];
+      list = hlSubtract(list, en.s, en.e);
+      list.push([en.s, en.e, color]);
+      list = hlNorm(list, 1e9);
+      if (list.length) HL.data[key] = list; else delete HL.data[key];
+    }
+    hlSave();
+    hlRefreshRoots(roots);
+  }
+
+  function hlClearActive(info) {
+    if (!info || DICT.admin) return;
+    const entries = info.entries;
+    const roots = entries.map(e => e.root);
+    hlClearSelection();
+    for (const en of entries) {
+      const key = hlKey(en.bk, en.ch, en.v);
+      const list = hlSubtract(HL.data[key] || [], en.s, en.e);
+      if (list.length) HL.data[key] = list; else delete HL.data[key];
+    }
+    hlSave();
+    hlRefreshRoots(roots);
+  }
+
+  async function hlDoCopy() {
+    const info = HL.info;
+    if (!info || DICT.admin) return;
+    const ok = await copyToClipboard(info.shareText);
+    if (ok) { toast('복사했어요'); hlClearSelection(); }
+    else toast('복사하지 못했어요');
+  }
+
+  async function hlDoShare() {
+    const info = HL.info;
+    if (!info || DICT.admin) return;
+    const data = { title: info.refLabel, text: info.shareText };
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(data);
+        toast('전송했어요');
+        hlClearSelection();
+        return;
+      } catch (err) {
+        if (err && (err.name === 'AbortError' || err.code === 20)) return;
+      }
+    }
+    const ok = await copyToClipboard(info.shareText);
+    if (ok) { toast('전송 기능이 없어 클립보드에 복사했어요'); hlClearSelection(); }
+    else toast('전송하지 못했어요');
+  }
+
+  function hlBind() {
+    if (HL.on) return;
+    HL.on = true;
+    const b = $('#hlBar');
+    if (!b) return;
+    /* 바를 누르는 동안 선택이 풀리지 않게 (손가락을 떼며 생기는 클릭도 살립니다) */
+    b.addEventListener('pointerdown', (e) => {
+      HL.held = Date.now();
+      e.preventDefault(); e.stopPropagation();
+    }, { passive: false });
+    b.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
+    b.addEventListener('pointercancel', () => { HL.held = 0; }, { passive: true });
+    /* 단추 동작이 끝나면 바로 다음 선택을 받도록 잠금을 풀어 줍니다 */
+    b.addEventListener('click', () => { HL.held = 0; }, true);
+    const dots = $('#hlDots');
+    if (dots) dots.addEventListener('click', (e) => {
+      const d = e.target.closest('[data-hl-color]');
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      hlApplyColor(HL.info || hlSelInfo(), d.dataset.hlColor);
+    });
+    const copyBtn = $('#hlCopy');
+    if (copyBtn) copyBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); hlDoCopy(); });
+    const shareBtn = $('#hlShare');
+    if (shareBtn) shareBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); hlDoShare(); });
+    const clrBtn = $('#hlClear');
+    if (clrBtn) clrBtn.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      hlClearActive(HL.info || hlSelInfo());
+    });
+
+    document.addEventListener('selectionchange', () => {
+      if (DICT.admin) { hlBarHide(); return; }
+      if (Date.now() - HL.held < 600) return;
+      if (HL.t) clearTimeout(HL.t);
+      HL.t = setTimeout(() => { HL.t = 0; hlBarSync(); }, 120);
+    });
+    document.addEventListener('pointerup', (e) => {
+      if (DICT.admin) return;
+      const tg = e.target;
+      if (!tg || !tg.closest || !tg.closest('#chapter') || b.contains(tg)) return;
+      if (HL.t) clearTimeout(HL.t);
+      HL.t = setTimeout(() => { HL.t = 0; hlBarSync(); }, 30);
+    }, { passive: true });
+    document.addEventListener('keyup', (e) => {
+      if (DICT.admin) return;
+      if (e.key === 'Escape') { hlClearSelection(); return; }
+      if (e.shiftKey || e.key === 'Shift' || String(e.key || '').indexOf('Arrow') === 0) {
+        setTimeout(hlBarSync, 30);
+      }
+    });
+    window.addEventListener('scroll', () => {
+      if (HL.st) clearTimeout(HL.st);
+      HL.st = setTimeout(() => {
+        HL.st = 0;
+        if (DICT.admin) return;
+        if (HL.info) hlBarSync();
+      }, 140);
+    }, { passive: true, capture: true });
+    window.addEventListener('resize', () => {
+      if (!DICT.admin && HL.info) hlBarSync();
+    }, { passive: true });
+  }
+
   /* ---------------- 시트 ---------------- */
   /* v1.11.26 — 시트 흐름(trail). 한 시트에서 다른 시트를 열면 되돌아올 자리(시트·스크롤)를
      쌓아 두고, 위쪽 「‹ 뒤로」와 기기 뒤로 가기가 한 단계씩 물러나게 합니다. */
@@ -3156,6 +3614,7 @@
     el.classList.add('on');
     $('#veil').classList.add('on');
     lpSelBtnHide();
+    hlBarHide();
     return el;
   }
   function openSheet(id) {
@@ -4077,8 +4536,9 @@
         '<button type="button" class="schip' + (sc.test === 'nt' ? ' on' : '') + '" data-scope-test="nt">신약 <em>' + nt + '권</em></button>' +
         '</div>';
     } else if (sc.lv === 'group') {
-      [['ot', '구약'], ['nt', '신약']].forEach(([t, lab]) => {
-        html += '<div class="sgrp-row"><span class="sgrp-lab">' + lab + '</span><div class="schips">';
+      /* v1.12.28 — 왼쪽 「구약·신약」 글씨 라벨을 걷어내고 칩이 폭을 그대로 씁니다 */
+      ['ot', 'nt'].forEach(t => {
+        html += '<div class="sgrp-row"><div class="schips">';
         scopeGroupDefs().filter(g => g.test === t).forEach(g => {
           const cnt = bs.filter(b => { const n = +b.id; return n >= g.from && n <= g.to; }).length;
           const rng = (window.FLToc3 && FLToc3.scopeRange) ? FLToc3.scopeRange(g.key) : '';
@@ -5083,6 +5543,8 @@
     S.trId = active;
     S.books = {};
     bindDict();         // 탈님 전용 사전 (관리자 모드 · localStorage)
+    hlLoad();           // v1.12.28 — 드래그 하이라이트 저장분 (첫 장 그리기 전에 읽습니다)
+    hlBind();
     loadCmp();          // 지난번에 비교하던 칸이 있으면 이어서
     await loadIndex();
     updateTrUI();
@@ -5690,6 +6152,28 @@
       pad: () => ({ type: qfPad, auto: qfPadAuto, open: !$('#qfKeys') ? false : !$('#qfKeys').hidden }),
       /* v1.11.33 —「최근 본 장」 알약 단추는 없앴습니다(탈님 요청) */
       chips: () => []
+    },
+    /* 드래그 하이라이트·복사·전송 — 검증용 (v1.12.28) */
+    highlight: {
+      load: hlLoad,
+      data: () => HL.data,
+      sel: () => hlSelInfo(),
+      sync: hlBarSync,
+      hide: hlBarHide,
+      admin: () => !!DICT.admin,
+      setAdmin: (on) => setAdmin(!!on, true),
+      keys: () => Object.keys(HL.data),
+      state: () => {
+        const b = $('#hlBar');
+        return {
+          barHidden: b ? b.hidden : true,
+          barRect: b && !b.hidden ? (() => { const r = b.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })() : null,
+          clearHidden: $('#hlClear') ? $('#hlClear').hidden : null,
+          info: HL.info ? { refLabel: HL.info.refLabel, shareText: HL.info.shareText,
+            entries: HL.info.entries.map(e => ({ bk: e.bk, ch: e.ch, v: e.v, s: e.s, e: e.e, text: e.text })),
+            hasExisting: HL.info.hasExisting } : null
+        };
+      }
     },
     /* 검색 범위 — 검증용 (v1.12.4) */
     search: {

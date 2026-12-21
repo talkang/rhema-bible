@@ -1494,12 +1494,9 @@ html[data-nameemph="0"] .dv-prev .c-place{font-weight:var(--fw,450)}
   border:1px dashed var(--border);font-family:var(--ui);font-size:10px;letter-spacing:.03em;
   color:var(--ink-dim);line-height:1.55;word-break:keep-all;
 }
-.sgrp-row{display:flex;align-items:flex-start;gap:7px}
-.sgrp-lab{
-  flex:0 0 26px;padding-top:8px;font-family:var(--ui);font-size:9.5px;
-  letter-spacing:.1em;color:var(--ink-faint);white-space:nowrap;
-}
-.sgrp-row .schips{flex:1;min-width:0}
+/* v1.12.28 — 중분류 두 행(구약·신약)에서 왼쪽 라벨 자리를 없애 칩이 전체 폭을 씁니다 */
+.sgrp-row{display:block;min-width:0}
+.sgrp-row .schips{width:100%;min-width:0}
 .sbook-row{display:flex;gap:6px;align-items:stretch}
 /* v1.12.5 — 왼쪽 「지금: 책」 단추와 오른쪽 책 고르기 단추를 반반으로 —
    「예레미야 애가」처럼 긴 책 이름도 잘리지 않고 두 줄까지 들어갑니다 */
@@ -2649,6 +2646,60 @@ html.lp-hold #chapter{-webkit-user-select:none;user-select:none}
 }
 .lp-selbtn[hidden]{display:none}
 .lp-selbtn:active{background:var(--press-2)}
+/* v1.12.28 — 드래그 선택 플로팅 바 · 형광펜 하이라이트
+   · 선택 영역 위(자리가 모자라면 하단 메뉴 바로 위 중앙)에 뜨는 미니멀 카드형 바
+   · 관리자 모드(DICT.admin)에서는 뜨지 않습니다 */
+.hl-bar{
+  position:fixed;z-index:58;left:0;top:0;
+  display:flex;align-items:center;gap:2px;
+  height:42px;padding:0 8px;border-radius:21px;
+  background:var(--panel);color:var(--text-strong);
+  border:1px solid var(--accent-line);
+  box-shadow:0 8px 24px rgba(0,0,0,.34);
+  font-family:var(--ui);white-space:nowrap;
+  max-width:calc(100vw - 16px);
+}
+[data-theme="light"] .hl-bar{box-shadow:0 8px 24px rgba(15,20,30,.14)}
+.hl-bar[hidden]{display:none}
+.hl-dots{display:flex;align-items:center;gap:6px;padding:0 2px}
+.hl-dot{
+  width:22px;height:22px;border-radius:50%;padding:0;flex:0 0 auto;
+  border:1px solid rgba(0,0,0,.14);cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+}
+.hl-dot:active{transform:scale(.9)}
+.hl-dot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hl-dot.hl-y{background:#FFD84D}
+.hl-dot.hl-g{background:#6EE08D}
+.hl-dot.hl-b{background:#6EC3FF}
+.hl-dot.hl-p{background:#FF8FBE}
+.hl-dot.hl-v{background:#B79BFF}
+.hl-sep{width:1px;height:18px;flex:0 0 auto;background:var(--line-strong);margin:0 4px}
+.hl-act{
+  border:0;background:transparent;color:var(--text-strong);
+  font-family:var(--ui);font-size:12.5px;font-weight:600;letter-spacing:.02em;
+  padding:0 7px;height:34px;border-radius:17px;cursor:pointer;
+  flex:0 0 auto;
+}
+.hl-act:active{background:var(--field-on)}
+.hl-act:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hl-act[hidden]{display:none}
+.hl-act.hl-clear{color:var(--danger)}
+/* 형광펜 — 글자색·글꼴·굵기는 그대로 두고 바탕만 부드럽게 덧입힙니다 */
+mark.hl{
+  color:inherit;background:transparent;border-radius:2px;padding:0 .02em;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;
+}
+mark.hl-y{background:rgba(255,216,77,.28)}
+mark.hl-g{background:rgba(110,224,141,.26)}
+mark.hl-b{background:rgba(110,195,255,.26)}
+mark.hl-p{background:rgba(255,143,190,.27)}
+mark.hl-v{background:rgba(183,155,255,.28)}
+[data-theme="light"] mark.hl-y{background:rgba(255,216,77,.55)}
+[data-theme="light"] mark.hl-g{background:rgba(110,224,141,.48)}
+[data-theme="light"] mark.hl-b{background:rgba(110,195,255,.46)}
+[data-theme="light"] mark.hl-p{background:rgba(255,143,190,.46)}
+[data-theme="light"] mark.hl-v{background:rgba(183,155,255,.46)}
 @media (max-width:360px){.lp-pk b{font-size:12px}.lp-pk em{font-size:9px}}
 
 /* v1.11.29 — 본문 낱말 색 시트가 작은 화면에서도 «마지막 적용 단추»까지 한 화면에 들어오게
