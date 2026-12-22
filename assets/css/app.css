@@ -1425,15 +1425,11 @@ html[data-nameemph="0"] .dv-prev .c-place{font-weight:var(--fw,450)}
 /* v1.12.4 — 단어 1·2·3 입력칸을 가로 한 줄(3칸)로. 360px 폰에서도 한눈에 들어오게 */
 .searchbox .sword-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .searchbox .sword{position:relative;display:flex;align-items:center;min-width:0}
-.searchbox .sword .sq{
-  position:absolute;left:7px;width:15px;height:15px;border-radius:50%;
-  display:grid;place-items:center;font-family:var(--ui);font-size:8.5px;line-height:1;
-  color:var(--ink-faint);background:var(--chip-bg);pointer-events:none;
-}
 .searchbox input{
   flex:1;width:100%;min-width:0;height:36px;border-radius:var(--btn-radius);background:var(--field);border:1px solid var(--border);
-  color:var(--ink);padding:0 24px 0 25px;font-family:var(--fam);font-size:13px;outline:none;
+  color:var(--ink);padding:0 10px;font-family:var(--fam);font-size:13px;outline:none;
 }
+.searchbox input:not(:placeholder-shown){padding-right:24px}
 .searchbox input::placeholder{color:var(--tx-placeholder)}
 .searchbox input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
 .searchbox input:focus{border-color:var(--accent-line)}
@@ -1902,10 +1898,7 @@ html[data-nameemph="0"] .dv-prev .c-place{font-weight:var(--fw,450)}
   font-family:var(--ui);color:var(--ink-2);
 }
 .xr-chap>summary::-webkit-details-marker{display:none}
-.xr-chap>summary::before{
-  content:"▸";color:var(--accent);font-size:11px;transition:transform .2s;
-}
-.xr-chap[open]>summary::before{transform:rotate(90deg)}
+.xr-chap>summary::marker{content:""}
 .xr-chap>summary .xrc-ttl{font-size:13px;font-weight:600;color:var(--text-strong);letter-spacing:.03em}
 .xr-chap>summary .xrc-sub{font-size:10.5px;color:var(--ink-dim);letter-spacing:.04em}
 .xrc-body{padding:2px 15px 14px}
@@ -2235,8 +2228,7 @@ sup.vn::after{
   display:flex;align-items:baseline;gap:9px;padding:10px 2px;cursor:pointer;list-style:none;
 }
 .lexd>summary::-webkit-details-marker{display:none}
-.lexd>summary::before{content:"▸";font-size:10px;color:var(--ink-faint);transition:transform .15s}
-.lexd[open]>summary::before{transform:rotate(90deg)}
+.lexd>summary::marker{content:""}
 .lexd .lc{font-family:var(--ui);font-size:11px;font-weight:600;color:var(--accent)}
 .lexd .ls{font-family:var(--fam);font-size:14px;color:var(--text-strong)}
 .lexd .lm{font-family:var(--ui);font-size:11px;color:var(--ink-faint)}
