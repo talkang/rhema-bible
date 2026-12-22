@@ -268,7 +268,7 @@ const S=[
 /* 4 */{ch:1,st:{god:[200,62,1],beam:[200,140,1],me:[200,226,1.1,"stand"]},
  ko:[{p:"우리도 하나님의 형상대로 창조하셨습니다."},{v:["창세기 1:27","하나님이 자기 형상 곧 하나님의 형상대로 사람을 창조하시되"]}],
  en:[{p:"and He created us in His own image."},{v:["Genesis 1:27","God created man in his own image. In God’s image he created him; male and female he created them."]}]},
-/* 5 */{ch:1,st:{throne:[200,205,1],god:[200,166,.85],me:[315,232,1,"stand"]},
+/* 5 */{ch:1,st:{throne:[200,205,1],god:[200,166,.8,0,0,64],me:[315,232,1,"stand"]},
  ko:[{p:"그러므로 우리의 생명은 하나님에게서 왔으며 우리 삶의 참된 주인은 하나님이십니다."},{say:"그런데 문제가 생겼습니다."}],
  en:[{p:"So our life came from God, and the true Master of our life is God."},{say:"But a problem arose."}]},
 /* 6 */{ch:2,st:{throne:[200,205,1],me:[200,192,1,"sit",1],god:[330,62,.75]},
@@ -397,7 +397,8 @@ const EL={
 };
 const stage=$("#stage"),els={};
 // draw order: back to front
-["world","god","beam","cliffs","tomb","throne","ladders","gift","ticket","uturn","water","people","cross","crownItem","risen","words","question","me","bubble"].forEach(k=>{
+// v1.12.30 — god 을 throne "뒤"(위 레이어)로 — 의자 등받이 뒤에 가려지던 하나님 햇빛·"하나님" 라벨이 의자 앞으로 또렷하게 보입니다
+["world","beam","cliffs","tomb","throne","god","ladders","gift","ticket","uturn","water","people","cross","crownItem","risen","words","question","me","bubble"].forEach(k=>{
   const g=document.createElementNS(NS,"g");g.id="e-"+k;g.setAttribute("class","el off");g.innerHTML=EL[k]();stage.appendChild(g);els[k]=g;
 });
 // people: middle slot left empty so "me" can stand there in step 31
@@ -411,6 +412,8 @@ function setStage(st){
     let rot=0;
     if(k==="cross"){rot=a||0;g.querySelector(".cg").style.opacity=b?"":"0"}
     if(k==="me"){g.classList.remove("p-stand","p-sit","p-kneel");g.classList.add("p-"+(a||"stand"));g.classList.toggle("crown",!!b)}
+    /* v1.12.30 — god 라벨 y 는 기본 54, 필요하면 6번째 값으로 조정(의자 앞에 올라온 6/34 는 좌석 아래 64) */
+    if(k==="god"){g.querySelector("text.lbl").setAttribute("y",v[5]!=null?v[5]:54)}
     if(k==="bubble"){const bt=$("#btext"),v=UI[lang][a]||"";bt.textContent=v;bt.style.fontSize=v.length>17?"13px":""}
     const tf=`translate(${x}px,${y}px) rotate(${rot}deg) scale(${s})`;
     if(g.classList.contains("off")){g.style.transition="none";g.style.transform=tf;g.getBoundingClientRect();g.style.transition="";g.classList.remove("off")}

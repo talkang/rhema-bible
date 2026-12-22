@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.12.29">
+<meta name="app-version" content="1.12.30">
 <meta name="description" content="레마 바이블 — 대화·시·편지 조판과 8색 코드, 다크/화이트로 읽는 표준새번역 성경 앱(PWA).">
 <script>
 /* 저장된 테마·글꼴을 첫 화면 전에 적용합니다 (저장소가 막히면 무시하고 기본값) */
@@ -91,13 +91,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&family=Noto+Serif+KR:wght@300..800&display=swap">
-<link rel="manifest" href="manifest.webmanifest?v=1.12.29">
-<link rel="icon" href="assets/icons/favicon-32.png?v=1.12.29" sizes="32x32" type="image/png">
-<link rel="icon" href="assets/icons/favicon.svg?v=1.12.29" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png?v=1.12.29">
-<link rel="stylesheet" href="assets/css/app.css?v=1.12.29">
-<link rel="stylesheet" href="assets/css/print.css?v=1.12.29">
-<link rel="stylesheet" href="assets/css/appendix.css?v=1.12.29">
+<link rel="manifest" href="manifest.webmanifest?v=1.12.30">
+<link rel="icon" href="assets/icons/favicon-32.png?v=1.12.30" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/icons/favicon.svg?v=1.12.30" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png?v=1.12.30">
+<link rel="stylesheet" href="assets/css/app.css?v=1.12.30">
+<link rel="stylesheet" href="assets/css/print.css?v=1.12.30">
+<link rel="stylesheet" href="assets/css/appendix.css?v=1.12.30">
 <style>
 /* 처음 화면(스플래시) — 레마 노트 규격 + 시스템 스플래시와 자연스럽게 잇기 (v1.12.29)
    · 아이콘은 화면 정중앙(50%), 박스 폭 clamp(100px, 27.9vw, 172px) — 큰 화면(폴드 펼침·태블릿)에서 상한을 152px → 172px 로 올려
@@ -136,7 +136,8 @@
   <div class="right">
     <button class="chipbtn" id="btn-theme" type="button" aria-label="화이트 모드로 전환" aria-pressed="false" title="화이트 모드로 전환"><span class="tglyph" aria-hidden="true">☀</span><span id="btn-theme-tx">화이트</span></button>
     <button class="chipbtn" id="btn-mode" data-mode="all">전체 색상</button>
-    <button class="icon" id="btn-settings" aria-label="읽기 설정">⚙</button>
+    <!-- v1.12.30 — 환경설정(톱니바퀴): ⚙ 문자 → 갤럭시 One UI 와 같은 속이 찬 6톱니 단색 SVG (진하게 · 크게) -->
+    <button class="icon" id="btn-settings" type="button" aria-label="읽기 설정"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" fill-rule="evenodd"><path d="M8.61 5.2Q9.21 4.93 9.29 3.83L9.34 3.13Q9.42 2.03 10.06 1.88A10.3 10.3 0 0 1 13.94 1.88Q14.58 2.03 14.66 3.13L14.71 3.83Q14.79 4.93 15.39 5.2A7.6 7.6 0 0 1 16.2 5.66Q16.73 6.05 17.72 5.57L18.36 5.26Q19.35 4.78 19.79 5.27A10.3 10.3 0 0 1 21.73 8.62Q21.93 9.25 21.01 9.86L20.43 10.26Q19.52 10.88 19.59 11.53A7.6 7.6 0 0 1 19.59 12.47Q19.52 13.12 20.43 13.74L21.01 14.14Q21.93 14.75 21.73 15.38A10.3 10.3 0 0 1 19.79 18.73Q19.35 19.22 18.36 18.74L17.72 18.43Q16.73 17.95 16.2 18.34A7.6 7.6 0 0 1 15.39 18.8Q14.79 19.07 14.71 20.17L14.66 20.87Q14.58 21.97 13.94 22.12A10.3 10.3 0 0 1 10.06 22.12Q9.42 21.97 9.34 20.87L9.29 20.17Q9.21 19.07 8.61 18.8A7.6 7.6 0 0 1 7.8 18.34Q7.27 17.95 6.28 18.43L5.64 18.74Q4.65 19.22 4.21 18.73A10.3 10.3 0 0 1 2.27 15.38Q2.07 14.75 2.99 14.14L3.57 13.74Q4.48 13.12 4.41 12.47A7.6 7.6 0 0 1 4.41 11.53Q4.48 10.88 3.57 10.26L2.99 9.86Q2.07 9.25 2.27 8.62A10.3 10.3 0 0 1 4.21 5.27Q4.65 4.78 5.64 5.26L6.28 5.57Q7.27 6.05 7.8 5.66A7.6 7.6 0 0 1 8.61 5.2ZM15.7 12a3.7 3.7 0 1 0 -7.4 0a3.7 3.7 0 1 0 7.4 0Z"/></svg></button>
   </div>
 </header>
 
@@ -390,7 +391,7 @@
   </div>
   <div class="row">
     <div class="lab">정보</div>
-    <div class="hint" id="appInfoLine" style="text-align:right">불러온 본문의 저작권은 해당 권리자에게 있습니다<br>레마 바이블 · PWA v1.12.29</div>
+    <div class="hint" id="appInfoLine" style="text-align:right">불러온 본문의 저작권은 해당 권리자에게 있습니다<br>레마 바이블 · PWA v1.12.30</div>
   </div>
   <input type="file" id="file-input" accept=".txt,text/plain" hidden>
 </section>
@@ -672,7 +673,7 @@
 <!-- v1.12.29 — 뒤로가기 종료 확인 카드 (루트에서 뒤로가기를 누르면 앱을 바로 닫지 않고 한 번 더 묻습니다) -->
 <div class="exit-confirm" id="exitConfirm" role="dialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitSub" aria-hidden="true" tabindex="-1">
   <div class="exit-card" role="document">
-    <img class="exit-ic" src="assets/icons/icon-192.png?v=1.12.29" alt="" width="48" height="48" draggable="false">
+    <img class="exit-ic" src="assets/icons/icon-192.png?v=1.12.30" alt="" width="48" height="48" draggable="false">
     <h2 class="exit-title" id="exitTitle">레마 바이블을 종료할까요?</h2>
     <p class="exit-sub" id="exitSub">다시 열면 읽던 곳에서 이어집니다.</p>
     <div class="exit-acts">
@@ -703,7 +704,7 @@
 </div>
 
 <div class="splash" id="splash" aria-hidden="true">
-  <img class="splash-icon" src="assets/icons/icon-192.png?v=1.12.29" alt="" draggable="false">
+  <img class="splash-icon" src="assets/icons/icon-192.png?v=1.12.30" alt="" draggable="false">
   <div class="splash-text">
     <div class="splash-title">레마 바이블</div>
     <div class="splash-sub">RHEMA BIBLE</div>
@@ -711,18 +712,18 @@
 </div>
 <script>try{window.__flSplashBind&&window.__flSplashBind();}catch(e){}</script>
 
-<script src="assets/js/colorize.js?v=1.12.29"></script>
-<script src="assets/js/tocmeta.js?v=1.12.29"></script>
-<script src="assets/js/toc3.js?v=1.12.29"></script>
-<script src="assets/js/torah.js?v=1.12.29"></script>
-<script src="assets/js/structure.js?v=1.12.29"></script>
-<script src="assets/js/genealogy.js?v=1.12.29"></script>
-<script src="assets/js/kings.js?v=1.12.29"></script>
-<script src="assets/js/render.js?v=1.12.29"></script>
-<script src="assets/js/parser.js?v=1.12.29"></script>
-<script src="assets/js/print.js?v=1.12.29"></script>
-<script src="assets/js/strong.js?v=1.12.29"></script>
-<script src="assets/js/appendix.js?v=1.12.29"></script>
-<script src="assets/js/app.js?v=1.12.29"></script>
+<script src="assets/js/colorize.js?v=1.12.30"></script>
+<script src="assets/js/tocmeta.js?v=1.12.30"></script>
+<script src="assets/js/toc3.js?v=1.12.30"></script>
+<script src="assets/js/torah.js?v=1.12.30"></script>
+<script src="assets/js/structure.js?v=1.12.30"></script>
+<script src="assets/js/genealogy.js?v=1.12.30"></script>
+<script src="assets/js/kings.js?v=1.12.30"></script>
+<script src="assets/js/render.js?v=1.12.30"></script>
+<script src="assets/js/parser.js?v=1.12.30"></script>
+<script src="assets/js/print.js?v=1.12.30"></script>
+<script src="assets/js/strong.js?v=1.12.30"></script>
+<script src="assets/js/appendix.js?v=1.12.30"></script>
+<script src="assets/js/app.js?v=1.12.30"></script>
 </body>
 </html>
