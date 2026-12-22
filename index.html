@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark light">
-<meta name="app-version" content="1.12.30">
+<meta name="app-version" content="1.12.31">
 <meta name="description" content="레마 바이블 — 대화·시·편지 조판과 8색 코드, 다크/화이트로 읽는 표준새번역 성경 앱(PWA).">
 <script>
 /* 저장된 테마·글꼴을 첫 화면 전에 적용합니다 (저장소가 막히면 무시하고 기본값) */
@@ -91,13 +91,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400..800&family=Noto+Serif+KR:wght@300..800&display=swap">
-<link rel="manifest" href="manifest.webmanifest?v=1.12.30">
-<link rel="icon" href="assets/icons/favicon-32.png?v=1.12.30" sizes="32x32" type="image/png">
-<link rel="icon" href="assets/icons/favicon.svg?v=1.12.30" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png?v=1.12.30">
-<link rel="stylesheet" href="assets/css/app.css?v=1.12.30">
-<link rel="stylesheet" href="assets/css/print.css?v=1.12.30">
-<link rel="stylesheet" href="assets/css/appendix.css?v=1.12.30">
+<link rel="manifest" href="manifest.webmanifest?v=1.12.31">
+<link rel="icon" href="assets/icons/favicon-32.png?v=1.12.31" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/icons/favicon.svg?v=1.12.31" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png?v=1.12.31">
+<link rel="stylesheet" href="assets/css/app.css?v=1.12.31">
+<link rel="stylesheet" href="assets/css/print.css?v=1.12.31">
+<link rel="stylesheet" href="assets/css/appendix.css?v=1.12.31">
 <style>
 /* 처음 화면(스플래시) — 레마 노트 규격 + 시스템 스플래시와 자연스럽게 잇기 (v1.12.29)
    · 아이콘은 화면 정중앙(50%), 박스 폭 clamp(100px, 27.9vw, 172px) — 큰 화면(폴드 펼침·태블릿)에서 상한을 152px → 172px 로 올려
@@ -120,21 +120,19 @@
 <body>
 
 <header class="bar">
-  <button class="trtag" id="btn-tr" type="button" hidden><span id="btn-tr-tx">표준새번역</span><i aria-hidden="true">▾</i></button>
+  <button class="trtag" id="btn-tr" type="button" hidden><span id="btn-tr-tx">표준새번역</span></button>
   <div class="titlewrap">
     <!-- v1.11.37 — 책 제목(3단 찾기)과 장 번호(2단 찾기)를 따로 누를 수 있게 나눴습니다 -->
     <button class="tbtn tbook" id="btn-book" type="button" aria-label="책·장·절 찾기">
       <span class="bname" id="topBook">창세기</span>
       <span class="ben" id="topBookEn" hidden>Genesis</span>
-      <i class="cv" aria-hidden="true">▾</i>
     </button>
     <button class="tbtn tchap" id="btn-chap" type="button" aria-label="장·절 찾기">
       <span class="chnum" id="topChap">1</span>
-      <i class="cv" aria-hidden="true">▾</i>
     </button>
   </div>
   <div class="right">
-    <button class="chipbtn" id="btn-theme" type="button" aria-label="화이트 모드로 전환" aria-pressed="false" title="화이트 모드로 전환"><span class="tglyph" aria-hidden="true">☀</span><span id="btn-theme-tx">화이트</span></button>
+    <button class="chipbtn" id="btn-theme" type="button" aria-label="화이트 모드로 전환" aria-pressed="false" title="화이트 모드로 전환"><span id="btn-theme-tx">화이트</span></button>
     <button class="chipbtn" id="btn-mode" data-mode="all">전체 색상</button>
     <!-- v1.12.30 — 환경설정(톱니바퀴): ⚙ 문자 → 갤럭시 One UI 와 같은 속이 찬 6톱니 단색 SVG (진하게 · 크게) -->
     <button class="icon" id="btn-settings" type="button" aria-label="읽기 설정"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" fill-rule="evenodd"><path d="M8.61 5.2Q9.21 4.93 9.29 3.83L9.34 3.13Q9.42 2.03 10.06 1.88A10.3 10.3 0 0 1 13.94 1.88Q14.58 2.03 14.66 3.13L14.71 3.83Q14.79 4.93 15.39 5.2A7.6 7.6 0 0 1 16.2 5.66Q16.73 6.05 17.72 5.57L18.36 5.26Q19.35 4.78 19.79 5.27A10.3 10.3 0 0 1 21.73 8.62Q21.93 9.25 21.01 9.86L20.43 10.26Q19.52 10.88 19.59 11.53A7.6 7.6 0 0 1 19.59 12.47Q19.52 13.12 20.43 13.74L21.01 14.14Q21.93 14.75 21.73 15.38A10.3 10.3 0 0 1 19.79 18.73Q19.35 19.22 18.36 18.74L17.72 18.43Q16.73 17.95 16.2 18.34A7.6 7.6 0 0 1 15.39 18.8Q14.79 19.07 14.71 20.17L14.66 20.87Q14.58 21.97 13.94 22.12A10.3 10.3 0 0 1 10.06 22.12Q9.42 21.97 9.34 20.87L9.29 20.17Q9.21 19.07 8.61 18.8A7.6 7.6 0 0 1 7.8 18.34Q7.27 17.95 6.28 18.43L5.64 18.74Q4.65 19.22 4.21 18.73A10.3 10.3 0 0 1 2.27 15.38Q2.07 14.75 2.99 14.14L3.57 13.74Q4.48 13.12 4.41 12.47A7.6 7.6 0 0 1 4.41 11.53Q4.48 10.88 3.57 10.26L2.99 9.86Q2.07 9.25 2.27 8.62A10.3 10.3 0 0 1 4.21 5.27Q4.65 4.78 5.64 5.26L6.28 5.57Q7.27 6.05 7.8 5.66A7.6 7.6 0 0 1 8.61 5.2ZM15.7 12a3.7 3.7 0 1 0 -7.4 0a3.7 3.7 0 1 0 7.4 0Z"/></svg></button>
@@ -320,7 +318,7 @@
     </div>
   </div>
   <div class="row" id="row-strongpack">
-    <div><div class="lab">🔗 관주 · 원어팩</div><div class="hint" id="strongHint">관주·원전분해·원어사전을 한 번에 불러옵니다</div></div>
+    <div><div class="lab">관주 · 원어팩</div><div class="hint" id="strongHint">관주·원전분해·원어사전을 한 번에 불러옵니다</div></div>
     <div class="strong-acts">
       <button class="chipbtn" id="btn-strong-load" type="button">불러오기</button>
       <button class="chipbtn" id="btn-strong-del" type="button" hidden>지우기</button>
@@ -332,10 +330,9 @@
   </div>
   <div class="trsec" id="printSection">
     <button class="trhead" id="printHead" type="button" aria-expanded="false" aria-controls="printBody">
-      <span class="trhead-lab">🖨️ 출력 / PDF <span class="print-sub">글씨 조절</span></span>
+      <span class="trhead-lab">출력 / PDF <span class="print-sub">글씨 조절</span></span>
       <span class="trhead-right">
         <span class="trnow" id="printNow">10.4pt · 보통</span>
-        <span class="trchev" aria-hidden="true">▾</span>
       </span>
     </button>
     <div class="trbody" id="printBody">
@@ -364,15 +361,14 @@
     </div>
   </div>
   <div class="row" id="row-dict" hidden>
-    <div><div class="lab">✏️ 내 인명·지명·색상 사전</div><div class="hint" id="dictHint">규칙이 놓친 이름·지명을 직접 정하고, 잘못 칠해진 단어를 되돌립니다</div></div>
+    <div><div class="lab">내 인명·지명·색상 사전</div><div class="hint" id="dictHint">규칙이 놓친 이름·지명을 직접 정하고, 잘못 칠해진 단어를 되돌립니다</div></div>
     <button class="chipbtn" id="btn-dict" type="button">열기</button>
   </div>
   <div class="trsec" id="trSection">
     <button class="trhead" id="trHead" type="button" aria-expanded="false" aria-controls="trBody">
-      <span class="trhead-lab">📚 번역본</span>
+      <span class="trhead-lab">번역본</span>
       <span class="trhead-right">
         <span class="trnow" id="trNow">표준새번역</span>
-        <span class="trchev" aria-hidden="true">▾</span>
       </span>
     </button>
     <div class="trbody" id="trBody">
@@ -382,16 +378,16 @@
     </div>
   </div>
   <div class="row" id="row-install">
-    <div><div class="lab">📲 앱 설치</div><div class="hint" id="installHint">오프라인에서도 성경을 열 수 있습니다</div></div>
+    <div><div class="lab">앱 설치</div><div class="hint" id="installHint">오프라인에서도 성경을 열 수 있습니다</div></div>
     <button class="chipbtn" id="btn-install" type="button">설치</button>
   </div>
   <div class="row">
-    <div><div class="lab">🔄 최신 버전으로 새로고침</div><div class="hint">새 판이 나왔는데 화면이 그대로일 때 누릅니다 — 저장된 캐시를 지우고 새로 받습니다</div></div>
+    <div><div class="lab">최신 버전으로 새로고침</div><div class="hint">새 판이 나왔는데 화면이 그대로일 때 누릅니다 — 저장된 캐시를 지우고 새로 받습니다</div></div>
     <button class="chipbtn" id="btn-refresh" type="button">새로고침</button>
   </div>
   <div class="row">
     <div class="lab">정보</div>
-    <div class="hint" id="appInfoLine" style="text-align:right">불러온 본문의 저작권은 해당 권리자에게 있습니다<br>레마 바이블 · PWA v1.12.30</div>
+    <div class="hint" id="appInfoLine" style="text-align:right">불러온 본문의 저작권은 해당 권리자에게 있습니다<br>레마 바이블 · PWA v1.12.31</div>
   </div>
   <input type="file" id="file-input" accept=".txt,text/plain" hidden>
 </section>
@@ -406,7 +402,7 @@
     <button class="chipbtn" id="cmpOne" type="button">1단 보기</button>
   </div>
   <div class="trlist quick" id="trQuick"></div>
-  <button class="chipbtn addtr" id="btn-tr-manage" type="button">⚙︎ 번역본 관리 · TXT 추가</button>
+  <button class="chipbtn addtr" id="btn-tr-manage" type="button">번역본 관리 · TXT 추가</button>
 </section>
 
 <!-- 번역본 이름 -->
@@ -427,7 +423,7 @@
 <!-- 앱 설치 안내 -->
 <section class="sheet" id="sheet-install">
   <div class="grab"></div>
-  <h2>📲 앱 설치 <span class="sub" id="installSub">홈 화면에 추가</span></h2>
+  <h2>앱 설치 <span class="sub" id="installSub">홈 화면에 추가</span></h2>
   <p class="inst-lead" id="installLead"></p>
   <ol class="inst-steps" id="installSteps"></ol>
   <p class="inst-note" id="installNote"></p>
@@ -495,7 +491,7 @@
     <button type="button" data-vtab="lex" role="tab">원어</button>
     <button type="button" data-vtab="note" role="tab" hidden>난외주</button>
     <button type="button" data-vtab="xrc" role="tab" hidden>구약 연결</button>
-    <button type="button" data-vtab="dict" role="tab" hidden>✏️ 단어 색</button>
+    <button type="button" data-vtab="dict" role="tab" hidden>단어 색</button>
   </div>
   <div id="verseBody" class="vbody"></div>
 </section>
@@ -538,8 +534,8 @@
   <p class="dict-hint" id="dictRefHint">장·절을 비우면 성경 전체에 적용됩니다</p>
   <div id="dictList" class="dict-list"></div>
   <div class="dict-acts">
-    <button class="chipbtn" id="dictCopy" type="button">📤 임마누엘에게 보낼 내용 복사</button>
-    <button class="chipbtn" id="dictClear" type="button">🗑 보낸 목록 비우기</button>
+    <button class="chipbtn" id="dictCopy" type="button">임마누엘에게 보낼 내용 복사</button>
+    <button class="chipbtn" id="dictClear" type="button">보낸 목록 비우기</button>
     <button class="chipbtn" id="dictShare" type="button" hidden>공유</button>
     <button class="chipbtn" id="dictOff" type="button">관리자 모드 끄기</button>
   </div>
@@ -595,7 +591,7 @@
     <p class="lp-raw" id="lpRaw"></p>
     <div class="dict-acts lp-acts">
       <button class="chipbtn lp-back" id="lpRawBack" type="button" hidden>「…」 그대로</button>
-      <button class="chipbtn" id="lpSelGo" type="button">🖐 손으로 범위 고르기</button>
+      <button class="chipbtn" id="lpSelGo" type="button">손으로 범위 고르기</button>
     </div>
   </div>
 
@@ -605,7 +601,7 @@
     <div class="lp-picks" id="lpPicks"></div>
     <p class="dict-hint lp-hint">같은 색을 다시 누르면 고딕 ↔ 명조가 바뀝니다 · 이미 그 색·글꼴로 정해 둔 자리에 다시 적용하면 규칙이 빠집니다 · 「색·고딕 해제」는 잘못 칠해진 낱말·구절을 보통 글씨로 되돌립니다(뱀이 한 말처럼 대화 블록이 물려준 보라·빨강도 걷어 냅니다)</p>
     <div class="dict-acts lp-acts">
-      <button class="chipbtn lp-apply" id="lpApply" type="button" disabled>✓ 색을 골라 주세요</button>
+      <button class="chipbtn lp-apply" id="lpApply" type="button" disabled>색을 골라 주세요</button>
       <button class="chipbtn" id="lpRangeBack" type="button">← 범위 다시 고르기</button>
     </div>
   </div>
@@ -673,7 +669,7 @@
 <!-- v1.12.29 — 뒤로가기 종료 확인 카드 (루트에서 뒤로가기를 누르면 앱을 바로 닫지 않고 한 번 더 묻습니다) -->
 <div class="exit-confirm" id="exitConfirm" role="dialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitSub" aria-hidden="true" tabindex="-1">
   <div class="exit-card" role="document">
-    <img class="exit-ic" src="assets/icons/icon-192.png?v=1.12.30" alt="" width="48" height="48" draggable="false">
+    <img class="exit-ic" src="assets/icons/icon-192.png?v=1.12.31" alt="" width="48" height="48" draggable="false">
     <h2 class="exit-title" id="exitTitle">레마 바이블을 종료할까요?</h2>
     <p class="exit-sub" id="exitSub">다시 열면 읽던 곳에서 이어집니다.</p>
     <div class="exit-acts">
@@ -686,7 +682,7 @@
 <div id="toast"></div>
 
 <!-- 선택 범위 색 수정 — 관리자 모드에서 본문 글자를 골라 두면 뜨는 작은 단추 -->
-<button type="button" id="lpSelBtn" class="lp-selbtn" hidden>✏️ 선택 범위 색 수정</button>
+<button type="button" id="lpSelBtn" class="lp-selbtn" hidden>선택 범위 색 수정</button>
 
 <!-- v1.12.29 — 본문 드래그 선택 플로팅 바: 형광펜 색 · 지우기 · 복사 · 전송 (관리자 모드에서는 멈춤) -->
 <div id="hlBar" class="hl-bar" role="toolbar" aria-label="선택 범위 하이라이트·복사·전송" hidden>
@@ -704,7 +700,7 @@
 </div>
 
 <div class="splash" id="splash" aria-hidden="true">
-  <img class="splash-icon" src="assets/icons/icon-192.png?v=1.12.30" alt="" draggable="false">
+  <img class="splash-icon" src="assets/icons/icon-192.png?v=1.12.31" alt="" draggable="false">
   <div class="splash-text">
     <div class="splash-title">레마 바이블</div>
     <div class="splash-sub">RHEMA BIBLE</div>
@@ -712,18 +708,18 @@
 </div>
 <script>try{window.__flSplashBind&&window.__flSplashBind();}catch(e){}</script>
 
-<script src="assets/js/colorize.js?v=1.12.30"></script>
-<script src="assets/js/tocmeta.js?v=1.12.30"></script>
-<script src="assets/js/toc3.js?v=1.12.30"></script>
-<script src="assets/js/torah.js?v=1.12.30"></script>
-<script src="assets/js/structure.js?v=1.12.30"></script>
-<script src="assets/js/genealogy.js?v=1.12.30"></script>
-<script src="assets/js/kings.js?v=1.12.30"></script>
-<script src="assets/js/render.js?v=1.12.30"></script>
-<script src="assets/js/parser.js?v=1.12.30"></script>
-<script src="assets/js/print.js?v=1.12.30"></script>
-<script src="assets/js/strong.js?v=1.12.30"></script>
-<script src="assets/js/appendix.js?v=1.12.30"></script>
-<script src="assets/js/app.js?v=1.12.30"></script>
+<script src="assets/js/colorize.js?v=1.12.31"></script>
+<script src="assets/js/tocmeta.js?v=1.12.31"></script>
+<script src="assets/js/toc3.js?v=1.12.31"></script>
+<script src="assets/js/torah.js?v=1.12.31"></script>
+<script src="assets/js/structure.js?v=1.12.31"></script>
+<script src="assets/js/genealogy.js?v=1.12.31"></script>
+<script src="assets/js/kings.js?v=1.12.31"></script>
+<script src="assets/js/render.js?v=1.12.31"></script>
+<script src="assets/js/parser.js?v=1.12.31"></script>
+<script src="assets/js/print.js?v=1.12.31"></script>
+<script src="assets/js/strong.js?v=1.12.31"></script>
+<script src="assets/js/appendix.js?v=1.12.31"></script>
+<script src="assets/js/app.js?v=1.12.31"></script>
 </body>
 </html>

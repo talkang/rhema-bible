@@ -249,27 +249,27 @@
   function panelHtml() {
     return '' +
       '<button class="apx-entry" data-apx="hymn" type="button">' +
-        '<span class="ico">🎵</span><span class="tx"><span class="t">새찬송가</span>' +
+        '<span class="tx"><span class="t">새찬송가</span>' +
         '<span class="d" id="apxHySub">가사·악보 파일 불러오기</span></span>' +
         '<span class="go">›</span></button>' +
       '<button class="apx-entry" data-apx="reading" type="button">' +
-        '<span class="ico">📖</span><span class="tx"><span class="t">교독문</span>' +
+        '<span class="tx"><span class="t">교독문</span>' +
         '<span class="d">21세기 찬송가 교독문 1~137편 · 검색 · 인도자/회중 구분</span></span>' +
         '<span class="go">›</span></button>' +
       '<button class="apx-entry" data-apx="creed" type="button">' +
-        '<span class="ico">📜</span><span class="tx"><span class="t">주기도문 · 사도신경 · 십계명</span>' +
+        '<span class="tx"><span class="t">주기도문 · 사도신경 · 십계명</span>' +
         '<span class="d">신판(개정 예배문)과 옛판(전통)을 눌러 바꿔 봅니다</span></span>' +
         '<span class="go">›</span></button>' +
       '<button class="apx-entry" data-apx="prayer" type="button">' +
-        '<span class="ico">🙏</span><span class="tx"><span class="t">대표기도 길잡기</span>' +
+        '<span class="tx"><span class="t">대표기도 길잡기</span>' +
         '<span class="d">' + ((DATA && DATA.prayer && DATA.prayer.models) ? DATA.prayer.models.length : 15) + '개 모범 · 단계별로 쓰기 · 완성본 · 예상 낭독 시간 · 강단 모드</span></span>' +
         '<span class="go">›</span></button>' +
       '<button class="apx-entry" data-apx="lex" type="button">' +
-        '<span class="ico">🔤</span><span class="tx"><span class="t">원어사전 (히브리어·헬라어)</span>' +
+        '<span class="tx"><span class="t">원어사전 (히브리어·헬라어)</span>' +
         '<span class="d" id="apxLexSub">번호·원어·음역·한국어 뜻 검색 · 한글/영문</span></span>' +
         '<span class="go">›</span></button>' +
       '<button class="apx-entry" data-apx="fourlaws" type="button">' +
-        '<span class="ico">✝️</span><span class="tx"><span class="t">사영리</span>' +
+        '<span class="tx"><span class="t">사영리</span>' +
         '<span class="d">Four Spiritual Laws · 한국어/English · 그림·음성 안내</span></span>' +
         '<span class="go">›</span></button>';
   }
@@ -356,8 +356,8 @@
         FLStrong.ready().then(function (st) {
           if (!st.ok || !(st.meta && st.meta.counts && st.meta.counts.lex_ko)) {
             body.innerHTML = '<div class="apx-lead">원어사전·관주 자료가 아직 없습니다.</div>' +
-              '<button class="hy-load" id="lexLoad" type="button">🔗 관주·원어팩(.rhema) 불러오기</button>' +
-              '<p class="apx-note">설정 화면의 <b>🔗 관주·원어팩</b>에서도 같은 팩을 불러올 수 있습니다.</p>';
+              '<button class="hy-load" id="lexLoad" type="button">관주·원어팩(.rhema) 불러오기</button>' +
+              '<p class="apx-note">설정 화면의 <b>관주·원어팩</b>에서도 같은 팩을 불러올 수 있습니다.</p>';
             $('#lexLoad', body).onclick = function () {
               FLStrong.pickPack(function (ok, meta) {
                 if (ok) { toast('관주·원어팩을 불러왔습니다'); openLex(code); }
@@ -526,7 +526,7 @@
   function modelBody(body, m) {
     var ref = pDraft(m.id), d = ref.d;
     var mode = d.mode || 'steps';
-    var html = '<div class="pr-top"><span class="bg" style="font-family:var(--ui);font-size:9.5px;color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:999px;padding:3px 8px">' +
+    var html = '<div class="pr-top"><span class="bg" style="font-family:var(--ui);font-size:9.5px;color:var(--accent);background:var(--accent-bg);border:0;border-radius:var(--btn-radius);padding:3px 8px">' +
       esc((m.badge || '') + ' · 약 ' + (m.minutes || 3) + '분 · ' + m.sections.length + '단계') + '</span></div>';
     html += '<p class="pr-desc">' + esc(m.desc || '') + '</p>';
     html += '<div class="pr-switch"><div class="apx-seg" id="prMode">' +
@@ -1290,7 +1290,7 @@
   }
   function hyErr(msg) {
     var t = $('#hyProgT');
-    if (t) { t.textContent = '⚠ ' + msg; t.classList.add('err'); }
+    if (t) { t.textContent = msg; t.classList.add('err'); }
     toast(msg);
   }
 
@@ -1710,16 +1710,16 @@
         ? '<div class="apx-lead">지금 이 기기 — 가사 <b>' + (info.lyrics || 0) + '장</b> · 악보 <b>' +
           (info.scores || 0) + '장</b> · 음원 <b>' + (info.audio || 0) + '장</b></div>'
         : '') +
-      '<div class="hy-intro"><div class="ico">🎵</div><div class="tt">새찬송가 645장</div></div>' +
-      '<button class="hy-load" id="hyLoadFiles" type="button">📂 풀린 파일 여러 개 불러오기</button>' +
+      '<div class="hy-intro"><div class="tt">새찬송가 645장</div></div>' +
+      '<button class="hy-load" id="hyLoadFiles" type="button">풀린 파일 여러 개 불러오기</button>' +
       '<p class="hy-hint">압축이 이미 풀려 있다면 그 폴더에서 <b>전체 선택</b>한 뒤 이 버튼을 누르세요 — <b>hymns.json</b> · <b>1.jpg~645.jpg</b> · <b>1.mp3~645.mp3</b></p>' +
       '<div class="hy-prog" id="hyProg" hidden><div class="bar"><i id="hyBar"></i></div><div class="t" id="hyProgT">0 / 645 불러오는 중…</div></div>' +
-      '<button class="hy-load ghost" id="hyLoadAudio" type="button">🎵 음원 추가 불러오기</button>' +
+      '<button class="hy-load ghost" id="hyLoadAudio" type="button">음원 추가 불러오기</button>' +
       '<p class="hy-hint">음원은 <b>1.mp3</b> · <b>001_만복의근원하나님.mp3</b> · <b>찬송가 001장.mp3</b> 처럼 파일 이름에 장 번호가 있으면 됩니다(mp3·m4a·aac·ogg·wav).</p>' +
-      '<button class="hy-load ghost" id="hyLoadZip" type="button">📦 팩 파일(.zip / .rhema) 불러오기</button>' +
-      '<div class="hy-alt"><button class="apx-btn" id="hyLoadDir" type="button">📁 폴더째 불러오기</button>' +
-      '<button class="apx-btn" id="hyLoadTxt" type="button">📄 가사 TXT만</button>' +
-      '<button class="apx-btn" id="hyLoadZip2" type="button">🖼 악보 ZIP만</button></div>' +
+      '<button class="hy-load ghost" id="hyLoadZip" type="button">팩 파일(.zip / .rhema) 불러오기</button>' +
+      '<div class="hy-alt"><button class="apx-btn" id="hyLoadDir" type="button">폴더째 불러오기</button>' +
+      '<button class="apx-btn" id="hyLoadTxt" type="button">가사 TXT만</button>' +
+      '<button class="apx-btn" id="hyLoadZip2" type="button">악보 ZIP만</button></div>' +
       '<p class="apx-note">압축을 못 풀었다면 팩 파일 <b>레마-바이블-새찬송가팩.zip</b>(약 98MB) 하나로도 645장 가사와 악보가 한 번에 들어옵니다. 한 번 불러오면 인터넷 없이 열립니다.' +
       (info && info.error ? '<br>이 브라우저에서는 저장소를 쓸 수 없어 불러오기가 되지 않을 수 있습니다.' : '') + '</p>' +
       '<p class="hy-ver">레마 바이블 <b>v' + HY_APP_VER + '</b> · 가사·악보·음원 불러오기 지원</p>';
@@ -1780,14 +1780,14 @@
     var html = '';
     if (!loaded) {
       html += HY_FILE
-        ? '<div class="hy-needbar"><span>PC 단일 HTML 판은 브라우저 저장소를 쓸 수 없어 목차만 보여 줍니다. 음원은 「🎵 음원 추가 불러오기」로 이번 세션에만 담아 들을 수 있습니다.</span></div>'
+        ? '<div class="hy-needbar"><span>PC 단일 HTML 판은 브라우저 저장소를 쓸 수 없어 목차만 보여 줍니다. 음원은 「음원 추가 불러오기」로 이번 세션에만 담아 들을 수 있습니다.</span></div>'
         : '<div class="hy-needbar"><span>가사·악보·음원을 아직 불러오지 않았습니다. 목차는 이대로 찾아볼 수 있습니다.</span>' +
-          '<button id="hyNeed" type="button">📥 불러오기</button></div>';
+          '<button id="hyNeed" type="button">불러오기</button></div>';
     }
     html += '<div class="hy-search"><input id="hyQ" type="search" placeholder="번호·제목·가사로 찾기  예: 305, 은혜, 나 같은 죄인" autocomplete="off">' +
       '<button class="apx-btn primary" id="hyGo" type="button">열기</button></div>';
-    html += '<div class="hy-tools"><button class="apx-btn audio" id="hyAddAudio" type="button">🎵 음원 추가 불러오기</button>' +
-      '<button class="apx-btn" id="hyReload" type="button">📥 다른 파일로 불러오기</button>' +
+    html += '<div class="hy-tools"><button class="apx-btn audio" id="hyAddAudio" type="button">음원 추가 불러오기</button>' +
+      '<button class="apx-btn" id="hyReload" type="button">다른 파일로 불러오기</button>' +
       (loaded || (info && info.count) ? '<button class="apx-btn" id="hyReset" type="button">초기화</button>' : '') + '</div>';
     html += '<div class="hy-rhead" id="hyHead" hidden></div>';
     html += '<div class="hy-cols" id="hyCols">' +
@@ -1982,15 +1982,15 @@
     var html = (info.lyrics || info.scores || info.audio
         ? '<div class="apx-lead">지금 이 기기에 저장된 것 — ' + esc(hySubText(info)) + '</div>'
         : '') +
-      '<button class="hy-load" id="hyPickFiles" type="button">📂 풀린 파일 여러 개 불러오기</button>' +
+      '<button class="hy-load" id="hyPickFiles" type="button">풀린 파일 여러 개 불러오기</button>' +
       '<p class="hy-hint">압축을 푼 폴더에서 <b>전체 선택</b>해 올리면 가사·악보·음원이 함께 들어옵니다</p>' +
       '<div class="hy-prog" id="hyProg" hidden><div class="bar"><i id="hyBar"></i></div><div class="t" id="hyProgT"></div></div>' +
-      '<button class="hy-load ghost" id="hyPickAudio" type="button">🎵 음원 추가 불러오기</button>' +
+      '<button class="hy-load ghost" id="hyPickAudio" type="button">음원 추가 불러오기</button>' +
       '<p class="hy-hint">이미 넣은 가사·악보는 그대로 두고 음원만 더합니다 — 1~150장, 151~300장처럼 나눠 넣어도 됩니다.</p>' +
-      '<button class="hy-load ghost" id="hyPickZip" type="button">📦 팩 파일(.zip / .rhema) 불러오기</button>' +
-      '<div class="hy-alt"><button class="apx-btn" id="hyPickDir" type="button">📁 폴더째 불러오기</button>' +
-      '<button class="apx-btn" id="hyPickTxt" type="button">📄 가사 TXT만</button>' +
-      '<button class="apx-btn" id="hyPickZip2" type="button">🖼 악보 ZIP만</button>' +
+      '<button class="hy-load ghost" id="hyPickZip" type="button">팩 파일(.zip / .rhema) 불러오기</button>' +
+      '<div class="hy-alt"><button class="apx-btn" id="hyPickDir" type="button">폴더째 불러오기</button>' +
+      '<button class="apx-btn" id="hyPickTxt" type="button">가사 TXT만</button>' +
+      '<button class="apx-btn" id="hyPickZip2" type="button">악보 ZIP만</button>' +
       '<button class="apx-btn" id="hyBackList" type="button">‹ 목록으로</button></div>' +
       '<p class="hy-ver">레마 바이블 <b>v' + HY_APP_VER + '</b></p>';
     body.innerHTML = html;
@@ -2149,9 +2149,9 @@
         body.innerHTML = '<div class="hy-head"><div class="hy-no">' + num + '장</div>' +
           '<h3 class="hy-title">' + esc(hyTitle(num)) + '</h3></div>' +
           (HY_FILE
-            ? '<div class="apx-empty">PC 단일 HTML 판은 이 장의 가사·악보를 담을 저장소가 없습니다.<br>음원은 「🎵 음원 추가 불러오기」로 이번 세션에만 담아 들을 수 있습니다.</div>'
+            ? '<div class="apx-empty">PC 단일 HTML 판은 이 장의 가사·악보를 담을 저장소가 없습니다.<br>음원은 「음원 추가 불러오기」로 이번 세션에만 담아 들을 수 있습니다.</div>'
             : '<div class="apx-empty">이 장의 가사·악보·음원이 아직 없습니다.<br>파일을 불러오면 여기에서 바로 볼 수 있습니다.</div>' +
-              '<button class="hy-load" id="hyNeedLoad" type="button">📥 가사·악보·음원 불러오기</button>');
+              '<button class="hy-load" id="hyNeedLoad" type="button">가사·악보·음원 불러오기</button>');
         if ($('#hyNeedLoad', body)) $('#hyNeedLoad', body).onclick = function () { hyChooseScreen(body); };
         return;
       }
@@ -2172,7 +2172,7 @@
           '<input class="hy-aseek" id="hyASeek" type="range" min="0" max="1000" step="1" value="0" aria-label="재생 위치">' +
           '<div class="hy-atime"><span id="hyACur">0:00</span><span class="sep">/</span><span id="hyADur">0:00</span></div>' +
         '</div>' +
-        '<button class="hy-arep" id="hyARep" type="button" aria-pressed="false" aria-label="반복 재생">🔁<span>반복</span></button>' +
+        '<button class="hy-arep" id="hyARep" type="button" aria-pressed="false" aria-label="반복 재생"><span>반복</span></button>' +
         '</div>';
       html += '<div class="hy-head"><div class="hy-no">' + num + '장</div>' +
         '<h3 class="hy-title">' + esc((h && h.title) || (HY_TOC && HY_TOC.titles && HY_TOC.titles[num - 1]) || ('찬송가 ' + num + '장')) + '</h3></div>';

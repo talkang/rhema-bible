@@ -106,9 +106,7 @@
 
     const btn = $('#btn-theme');
     if (btn) {
-      const glyph = btn.querySelector('.tglyph');
       const tx = $('#btn-theme-tx');
-      if (glyph) glyph.textContent = light ? '☾' : '☀';
       if (tx) tx.textContent = light ? '다크' : '화이트';
       const label = light ? '다크 모드로 전환' : '화이트 모드로 전환';
       btn.setAttribute('aria-label', label);
@@ -498,7 +496,7 @@
       '<h1>' + chap + '</h1>' +
       '<div class="meta">' + esc(label) + ' · ' + book.nc + '장' +
         (secCount ? ' · 소제목 ' + secCount + '개' : '') +
-        (xrItems ? '<button type="button" class="xr-open" id="xrOpen">✦ 구약 연결 ' +
+        (xrItems ? '<button type="button" class="xr-open" id="xrOpen">구약 연결 ' +
           xrItems.length + '항목</button>' : '') +
         (cmpN > 1 ? '<button type="button" class="cmp-one" data-cmp-one="1">1단 보기</button>' : '') +
       '</div>' +
@@ -528,7 +526,7 @@
       (t.id === trId ? ' selected' : '') + '>' + esc(t.name) + '</option>').join('');
     return '<span class="cmp-no" aria-hidden="true">' + (i + 1) + '</span>' +
       '<span class="cmp-pick"><select class="cmp-sel" data-cmp-sel="' + i + '" aria-label="' + (i + 1) +
-        '번 칸 번역본 고르기">' + opts + '</select><i aria-hidden="true">▾</i></span>' +
+        '번 칸 번역본 고르기">' + opts + '</select></span>' +
       (i === 0
         ? '<button type="button" class="cmp-btn one" data-cmp-one="1" title="1단 보기로 돌아갑니다">1단</button>'
         : '<button type="button" class="cmp-btn" data-cmp-x="' + i + '" title="이 칸을 닫습니다" aria-label="' +
@@ -1379,7 +1377,7 @@
       ? FLRender.notesOf(bid, ch, vn, noteKeyOf(tid, bid, ch)) : [];
     const dictOn = !!DICT.admin;
     if (!ok && !notes.length && !dictOn) {
-      toast('설정 → 🔗 관주·원어팩을 불러오면 절 번호로 관주와 원어를 볼 수 있습니다');
+      toast('설정 → 관주·원어팩을 불러오면 절 번호로 관주와 원어를 볼 수 있습니다');
       return;
     }
     // 팩이 있으면 늘 보던 관주부터, 없으면 난외주부터 엽니다 (관리자 모드는 단어 색부터)
@@ -1413,7 +1411,7 @@
       xrc: VS.xrc.length,
       note: notes.length
     };
-    const LABEL = { xr: '관주', w: '원전분해', lex: '원어', xrc: '구약 연결', note: '난외주', dict: '✏️ 단어 색' };
+    const LABEL = { xr: '관주', w: '원전분해', lex: '원어', xrc: '구약 연결', note: '난외주', dict: '단어 색' };
     $$('#verseTabs button').forEach(btn => {
       const k = btn.dataset.vtab;
       btn.hidden = (k === 'xrc' && !counts.xrc) || (k === 'note' && !counts.note) ||
@@ -2197,7 +2195,7 @@
     const sel = DICT.sel && words.indexOf(DICT.sel) >= 0 ? DICT.sel : '';
     let html = '<p class="note-hint">낱말을 누르면 그 낱말의 색·고딕을 바로 바꿉니다 — 같은 분류를 다시 고르면 취소됩니다</p>' +
       '<div class="dict-here"><b>' + esc(dictRefLabel(cur)) + '</b>' +
-      '<span>여기서 정한 색은 이 절에만 적용됩니다 · 성경 전체는 ⚙ 사전에서</span></div>' +
+      '<span>여기서 정한 색은 이 절에만 적용됩니다 · 성경 전체는 사전에서</span></div>' +
       '<div class="dict-words">' + words.map(w => {
         const cls = dictClassOf(w, cur);
         const loc = !!dictLocalEntry(w, cur);
@@ -2296,7 +2294,7 @@
       let armT = 0;
       const disarm = () => {
         clearTimeout(armT);
-        clr.textContent = '🗑 보낸 목록 비우기';
+        clr.textContent = '보낸 목록 비우기';
         clr.classList.remove('armed');
         armT = 0;
       };
@@ -2577,12 +2575,12 @@
     if (ap) {
       if (!LP.pick.cls) {
         ap.disabled = true;
-        ap.textContent = '✓ 색을 골라 주세요';
+        ap.textContent = '색을 골라 주세요';
       } else {
         ap.disabled = false;
         ap.textContent = LP.pick.cls === 'plain'
-          ? '✓ 보통 글씨로 적용'
-          : '✓ ' + dictClsName(LP.pick.cls) + ' · ' + dictRo(dictFontName(LP.pick.font)) + ' 적용';
+          ? '보통 글씨로 적용'
+          : dictClsName(LP.pick.cls) + ' · ' + dictRo(dictFontName(LP.pick.font)) + ' 적용';
       }
     }
   }
@@ -2915,7 +2913,7 @@
       LP.arm = Date.now();
       lpSelBtnHide();
       closeSheets();
-      toast('본문을 길게 눌러 손잡이를 끌어 범위를 고르세요 · 고르면 ✏️ 단추가 뜹니다');
+      toast('본문을 길게 눌러 손잡이를 끌어 범위를 고르세요 · 고르면 단추가 뜹니다');
     };
     const sg = $('#lpSelGo');
     if (sg) sg.onclick = armSel;
@@ -3079,7 +3077,7 @@
     const r = info.last || info.rect;
     if (!r || (!r.width && !r.height)) { b.hidden = true; return; }
     b.hidden = false;
-    b.textContent = '✏️ 선택 범위 색 수정';
+    b.textContent = '선택 범위 색 수정';
     const w = b.offsetWidth || 150, h = b.offsetHeight || 34;
     const vw = window.innerWidth, vh = window.innerHeight;
     let left = r.left + r.width / 2 - w / 2;
@@ -4562,7 +4560,7 @@
         '<button type="button" class="schip schip-cur' + (sc.book === curId ? ' on' : '') + '" data-scope-cur="1" title="지금 읽는 책으로 찾기">현재: <b>' + esc(curName) + '</b></button>' +
         '<div class="sbook-pick">' +
           '<button type="button" class="sbook-btn" id="scopeBookBtn" aria-haspopup="listbox" aria-expanded="false">' +
-            '<span>' + esc(curB.name || '책 고르기') + '</span><i aria-hidden="true">▾</i></button>' +
+            '<span>' + esc(curB.name || '책 고르기') + '</span></button>' +
           '<div class="sbook-menu" id="scopeBookMenu" role="listbox" aria-label="검색할 책 고르기" hidden>';
       [['ot', '구약 39권'], ['nt', '신약 27권']].forEach(([t, lab]) => {
         const grp = bs.filter(b => (t === 'nt' ? +b.id >= 40 : +b.id <= 39));
