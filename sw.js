@@ -1,6 +1,6 @@
 /* 레마 바이블 — Service Worker
    셸은 즉시, 본문 66권은 설치 후 백그라운드로 캐시합니다. */
-const VERSION = 'fl-v1.12.28';
+const VERSION = 'fl-v1.12.29';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 /* 웹글꼴(Noto Serif KR · Pretendard)은 판이 바뀜다고 다시 받지 않도록 별도 이름으로 둡니다 */
@@ -50,7 +50,8 @@ const SHELL_FILES = [
   'data/appendix/prayer-guide.json',
   'data/appendix/creeds.json',
   'data/appendix/responsive-readings.json',
-  'data/appendix/hymn-toc.json'     // 21세기 찬송가 제목 분류 (1~645장)
+  'data/appendix/hymn-toc.json',     // 21세기 찬송가 제목 분류 (1~645장)
+  'data/appendix/four-spiritual-laws.html'   // v1.12.29 사영리 (한국어/English · 그림·음성)
 ];
 
 self.addEventListener('install', (event) => {
@@ -120,7 +121,8 @@ self.addEventListener('fetch', (event) => {
   // 본문 JSON: 캐시 우선 (오프라인 읽기)
   if (url.pathname.includes('/data/')) {
     event.respondWith((async () => {
-      const cached = await caches.match(req);
+      /* v1.12.29 — ?theme=… 처럼 주소에 물음표가 붙어도 캐시된 같은 자료를 찾습니다 */
+      const cached = await caches.match(req, { ignoreSearch: true });
       if (cached) return cached;
       try {
         const res = await fetch(req);

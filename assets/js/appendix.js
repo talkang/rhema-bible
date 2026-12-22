@@ -4,6 +4,7 @@
      · 📖 교독문 1~137편 (검색 · 번호 점프 · 인도자/회중 구분)
      · 📜 주기도문 · 사도신경 · 십계명 (신판/옛판)
      · 🙏 대표기도 길잡이 (15개 모범 · 단계별/한 번에 쓰기 · 완성본 · 강단 모드 · 기기 보관함)
+     · ✝️ 사영리 (한국어/English · 그림·음성 안내 — data/appendix/four-spiritual-laws.html)
    · 데이터: data/appendix/*.json  (PC 단일 HTML 에서는 window.__APPENDIX_DATA__ 로 들어옵니다)
    · 화면은 앱 위에 덮는 전체 화면(.apx)으로 열리고, 색은 앱의 테마 토큰을 그대로 씁니다.
    ========================================================= */
@@ -144,6 +145,9 @@
     if (!el) return;
     hyRevoke();
     hyAudioStop();
+    /* 사영리 iframe 이 열려 있으면 꺼 둡니다 — 읽어주기(음성)가 숨은 화면에서 계속되지 않게 */
+    var fr = $('#fourLawsFrame');
+    if (fr) { try { fr.src = 'about:blank'; } catch (e) {} fr.parentNode && fr.parentNode.removeChild(fr); }
     el.classList.remove('on');
     setTimeout(function () { if (!el.classList.contains('on')) el.hidden = true; }, 220);
     var had = S.stack.length;
@@ -173,7 +177,7 @@
     bk.style.visibility = 'visible';
     var acts = $('#apxActs');
     acts.innerHTML = v.acts || '';
-    $('#apxBody').className = 'apx-body narrow';
+    $('#apxBody').className = 'apx-body ' + (v.cls || 'narrow');
     $('#apxBody').innerHTML = '';
     $('#apxBody').scrollTop = 0;
     v.render($('#apxBody'));
@@ -263,6 +267,10 @@
       '<button class="apx-entry" data-apx="lex" type="button">' +
         '<span class="ico">🔤</span><span class="tx"><span class="t">원어사전 (히브리어·헬라어)</span>' +
         '<span class="d" id="apxLexSub">번호·원어·음역·한국어 뜻 검색 · 한글/영문</span></span>' +
+        '<span class="go">›</span></button>' +
+      '<button class="apx-entry" data-apx="fourlaws" type="button">' +
+        '<span class="ico">✝️</span><span class="tx"><span class="t">사영리</span>' +
+        '<span class="d">Four Spiritual Laws · 한국어/English · 그림·음성 안내</span></span>' +
         '<span class="go">›</span></button>';
   }
   function mount(el) {
@@ -282,6 +290,7 @@
     $('#apxBody').innerHTML = '<div class="apx-empty">불러오는 중…</div>';
     if (kind === 'hymn') { openHymn(); return; }
     if (kind === 'lex') { openLex(arg); return; }
+    if (kind === 'fourlaws') { openFourLaws(); return; }
     load().then(function () {
       if (kind === 'prayer') openPrayer();
       else if (kind === 'creed') openCreed();
@@ -290,6 +299,48 @@
       $('#apxBody').innerHTML = '<div class="apx-empty">부록 자료를 불러오지 못했습니다.<br>인터넷 연결을 확인한 뒤 다시 열어 주세요.</div>';
     });
   }
+
+  /* =========================================================
+     1-3) ✝️ 사영리 — 부록 안에 통째로 넣은 그림·음성 안내 (한국어/English)
+     ========================================================= */
+  function curTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  }
+  function postFourLawsTheme(fr) {
+    try { if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: 'fl-theme', theme: curTheme() }, '*'); } catch (e) {}
+  }
+  function openFourLaws() {
+    push({
+      title: '사영리', sub: 'FOUR SPIRITUAL LAWS', cls: 'embed',
+      render: function (body) {
+        var theme = curTheme();
+        var fr = document.createElement('iframe');
+        fr.className = 'apx-embed';
+        fr.id = 'fourLawsFrame';
+        fr.title = '사영리';
+        fr.setAttribute('allow', 'fullscreen');
+        if (window.__FOUR_LAWS_HTML__) {
+          /* PC 단일 HTML — 파일 하나로 열리도록 본문을 srcdoc 으로 넣고 테마를 html 에 먼저 박아 둡니다 */
+          fr.srcdoc = String(window.__FOUR_LAWS_HTML__).replace('<html lang="ko">', '<html lang="ko" data-theme="' + theme + '">');
+        } else {
+          fr.src = 'data/appendix/four-spiritual-laws.html?theme=' + theme;
+        }
+        fr.onload = function () { postFourLawsTheme(fr); };
+        body.appendChild(fr);
+      }
+    });
+  }
+  /* 사영리 화면이 「준비됐다」고 알려 오면 지금 테마를 보내고, 앱 테마가 바뀌면 곧바로 따라 바꿉니다 */
+  window.addEventListener('message', function (e) {
+    if (!e || !e.data || e.data.type !== 'fl-fourlaws-ready') return;
+    postFourLawsTheme($('#fourLawsFrame'));
+  });
+  try {
+    new MutationObserver(function () {
+      var fr = $('#fourLawsFrame');
+      if (fr) postFourLawsTheme(fr);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  } catch (e) {}
 
   /* =========================================================
      1-2) 🔤 원어사전 (관주·원어팩의 사전)
