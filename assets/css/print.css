@@ -265,9 +265,27 @@ body.fl-open{overflow:hidden}
 
 /* ---------- 본문 블록 ---------- */
 .fl-blk{display:flow-root;position:relative}
-.fl-blk.flr{border-left:1.6pt solid var(--oc,#C9A96A);padding-left:4.4mm}
+/* 3줄 단원 수직선 (v1.12.34) — 대단원(l1)·중단원(l2)·소단원(l3)이 같은 색을 점점 옅게 나눠 씁니다.
+   줄은 블록 배경(그라디언트)으로 그려 이웃 블록끼리 이어지고, 단원이 바뀌는 첫 블록(.rt?)과
+   마지막 블록(.rb?)은 위/아래를 들여 선을 끊습니다. */
+.fl-blk.flr{
+  padding-left:6.8mm;background-repeat:no-repeat;
+  background-image:linear-gradient(var(--oc,#C9A96A),var(--oc,#C9A96A)),
+    linear-gradient(var(--oc2,var(--oc,#C9A96A)),var(--oc2,var(--oc,#C9A96A))),
+    linear-gradient(var(--oc3,var(--oc,#C9A96A)),var(--oc3,var(--oc,#C9A96A)));
+  background-position:0 var(--rt1,0mm), 2.3pt var(--rt2,0mm), 4.3pt var(--rt3,0mm);
+  background-size:var(--rw1,0pt) calc(100% - var(--rt1,0mm) - var(--rb1,0mm)),
+    var(--rw2,0pt) calc(100% - var(--rt2,0mm) - var(--rb2,0mm)),
+    var(--rw3,0pt) calc(100% - var(--rt3,0mm) - var(--rb3,0mm));
+}
+.fl-blk.flr.l1{--rw1:1.6pt}
+.fl-blk.flr.l2{--rw2:1.2pt;--oc2:color-mix(in srgb,var(--oc,#C9A96A) 55%,#fff)}
+.fl-blk.flr.l3{--rw3:.9pt;--oc3:color-mix(in srgb,var(--oc,#C9A96A) 32%,#fff)}
+.fl-blk.flr.rt1{--rt1:1.6mm}.fl-blk.flr.rb1{--rb1:1.6mm}
+.fl-blk.flr.rt2{--rt2:1.2mm}.fl-blk.flr.rb2{--rb2:1.2mm}
+.fl-blk.flr.rt3{--rt3:.8mm}.fl-blk.flr.rb3{--rb3:.8mm}
 .fl-rail{
-  position:absolute;left:.7mm;top:.2em;width:2.6mm;
+  position:absolute;left:2.5mm;top:.2em;width:2.6mm;
   pointer-events:none;
 }
 .fl-rail span{

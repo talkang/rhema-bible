@@ -4411,8 +4411,7 @@
       '<span>소제목 ' + ov.length + '</span>' +
       '<span>' + (meta.g || '') + '</span>';
     $('#ovOutline').innerHTML = ov.length
-      ? ov.map(o => '<button data-c="' + o.c + '" data-v="' + o.v + '"' +
-          (o.l === 2 ? ' class="lv2"' : '') + '>' +
+      ? ov.map(o => '<button data-c="' + o.c + '" data-v="' + o.v + '" class="lv' + (o.l || 1) + '">' +
           '<span class="oc">' + o.c + ':' + o.v + '</span>' +
           '<span class="ot">' +
             (o.col ? '<i class="odot" aria-hidden="true" style="background:' + esc(o.col) + '"></i>' : '') +

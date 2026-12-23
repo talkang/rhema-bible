@@ -214,6 +214,7 @@
       const ctx = global.FLRender.makeCtx(book, chObj, { mode: 'all', strongMode: 'off', showNotes: false,
         chronology: st.host && st.host.chronology });
       let sec = null, secIdx = -1;
+      let lv = [null, null, null];   // 지금 블록이 속한 [대단원, 중단원, 소단원] (v1.12.34 — 3줄 수직선)
 
       (chObj.b || []).forEach((blk) => {
         if (blk.k === 'h') {
@@ -221,14 +222,19 @@
           const col = blk.col && global.FLStruct ? global.FLStruct.colorOf(blk.col) : null;
           const dot = col ? '<i class="hdot" style="--oc:' + col[2] + ';--ocd:' + col[2] + ';--ocl:' + col[2] + '"></i>' : '';
           if (blk.l === 2) {
-            items.push({ kind: 'h2', ch: cn, sec: sec, html: '<p class="h2">' + dot + headingHtml(blk, ctx) + '</p>' });
+            const c2 = col ? col[2] : (sec ? sec.color : RAIL[0]);
+            lv = [lv[0] || sec, { i: ++secIdx, color: c2, title: t }, null];
+            items.push({ kind: 'h2', ch: cn, sec: sec, lv: lv.slice(), html: '<p class="h2">' + dot + headingHtml(blk, ctx) + '</p>' });
           } else if (blk.l >= 3) {
-            items.push({ kind: 'h3', ch: cn, sec: sec, html: '<p class="h3">' + dot + headingHtml(blk, ctx) + '</p>' });
+            const c3 = col ? col[2] : ((lv[1] && lv[1].color) || (sec ? sec.color : RAIL[0]));
+            lv = [lv[0] || sec, lv[1], { i: ++secIdx, color: c3, title: t }];
+            items.push({ kind: 'h3', ch: cn, sec: sec, lv: lv.slice(), html: '<p class="h3">' + dot + headingHtml(blk, ctx) + '</p>' });
           } else {
             secIdx++;
             sec = { i: secIdx, color: col ? col[2] : RAIL[secIdx % RAIL.length], title: t.replace(/⟦\d+⟧/g, '') };
+            lv = [sec, null, null];
             items.push({
-              kind: 'h1', ch: cn, sec: sec, railTitle: blk.ct ? null : sec.title,
+              kind: 'h1', ch: cn, sec: sec, lv: lv.slice(), railTitle: blk.ct ? null : sec.title,
               html: blk.ct ? '' : '<h2 class="h1">' + dot + headingHtml(blk, ctx) + '</h2>'
             });
           }
@@ -243,26 +249,26 @@
             for (const r of gRuns) {
               if (!r.cfg) {
                 items.push({
-                  kind: 'p', ch: cn, sec: sec, wrap: 'p', sep: ' ',
+                  kind: 'p', ch: cn, sec: sec, lv: lv.slice(), wrap: 'p', sep: ' ',
                   units: r.vs.map((v) => global.FLRender.renderStream([v], ctx, { headless: true }))
                 });
               } else {
                 const us = global.FLRender.genUnits(r.vs, ctx, r.cfg);
                 items.push({
-                  kind: 'gen', ch: cn, sec: sec, wrap: 'gen', sep: '', gen: r.cfg.m,
+                  kind: 'gen', ch: cn, sec: sec, lv: lv.slice(), wrap: 'gen', sep: '', gen: r.cfg.m,
                   units: us.map((u) => u.html)
                 });
               }
             }
           } else {
             items.push({
-              kind: 'p', ch: cn, sec: sec, wrap: 'p', sep: ' ',
+              kind: 'p', ch: cn, sec: sec, lv: lv.slice(), wrap: 'p', sep: ' ',
               units: vs.map((v) => global.FLRender.renderStream([v], ctx, { headless: true }))
             });
           }
         } else if (blk.k === 'po') {
           items.push({
-            kind: 'po', ch: cn, sec: sec, wrap: 'po', sep: '',
+            kind: 'po', ch: cn, sec: sec, lv: lv.slice(), wrap: 'po', sep: '',
             units: vs.map((v) => global.FLRender.renderPoemVerses([v], ctx))
           });
         } else if (blk.k === 'lt') {
@@ -273,20 +279,20 @@
             for (const r of lRuns) {
               if (!r.cfg) {
                 items.push({
-                  kind: 'lt', ch: cn, sec: sec, wrap: 'lt', sep: ' ', ttl: blk.ttl || '문서', bt: blk.bt,
+                  kind: 'lt', ch: cn, sec: sec, lv: lv.slice(), wrap: 'lt', sep: ' ', ttl: blk.ttl || '문서', bt: blk.bt,
                   units: r.vs.map((v) => global.FLRender.renderStream([v], ctx, { headless: true }))
                 });
               } else {
                 const us = global.FLRender.genUnits(r.vs, ctx, r.cfg);
                 items.push({
-                  kind: 'gen', ch: cn, sec: sec, wrap: 'genbox', sep: '', gen: r.cfg.m,
+                  kind: 'gen', ch: cn, sec: sec, lv: lv.slice(), wrap: 'genbox', sep: '', gen: r.cfg.m,
                   ttl: blk.ttl || '문서', bt: blk.bt, units: us.map((u) => u.html)
                 });
               }
             }
           } else {
             items.push({
-              kind: 'lt', ch: cn, sec: sec, wrap: 'lt', sep: ' ', ttl: blk.ttl || '문서', bt: blk.bt,
+              kind: 'lt', ch: cn, sec: sec, lv: lv.slice(), wrap: 'lt', sep: ' ', ttl: blk.ttl || '문서', bt: blk.bt,
               units: vs.map((v) => global.FLRender.renderStream([v], ctx, { headless: true }))
             });
           }
@@ -299,6 +305,18 @@
           items.push({ kind: 'fn', ch: cn, sec: null, html: fnItemHtml(f) });
         });
       }
+    }
+    /* 단원이 바뀌는 자리 표시 — 새 단원의 첫 블록(t)과 그 앞 단원의 마지막 블록(b)에서 수직선을 끊습니다 */
+    for (let i = 0; i < items.length; i++) {
+      const cur = items[i].lv || [null, null, null];
+      const prev = i ? (items[i - 1].lv || [null, null, null]) : [null, null, null];
+      const next = i + 1 < items.length ? (items[i + 1].lv || [null, null, null]) : [null, null, null];
+      const brk = {};
+      for (let k = 0; k < 3; k++) {
+        if (cur[k] && cur[k] !== prev[k]) brk['t' + (k + 1)] = 1;
+        if (cur[k] && cur[k] !== next[k]) brk['b' + (k + 1)] = 1;
+      }
+      if (Object.keys(brk).length) items[i].brk = brk;
     }
     return items;
   }
@@ -322,12 +340,19 @@
   }
 
   function blockHtml(it) {
-    const railCls = it.sec ? ' flr' : '';
-    const oc = it.sec ? ' style="--oc:' + it.sec.color + '"' : '';
+    /* 3줄 수직선 (v1.12.34) — lv = [대단원, 중단원, 소단원]. 있는 단계마다 l1/l2/l3 줄을 그리고,
+       단원이 끊기는 첫 블록(.rt?)/마지막 블록(.rb?)은 줄을 top/bottom 만큼 들여 끊깁니다. */
+    const lv = it.lv || [null, null, null];
+    const base = lv[0] || lv[1] || lv[2];
+    if (!base) return '<div class="fl-blk">' + blockInner(it) + '</div>';
+    let cls = 'fl-blk flr' + (lv[0] ? ' l1' : '') + (lv[1] ? ' l2' : '') + (lv[2] ? ' l3' : '');
+    const brk = it.brk || {};
+    for (const k of ['t1', 'b1', 't2', 'b2', 't3', 'b3']) if (brk[k]) cls += ' r' + k;
+    const oc = ' style="--oc:' + base.color + '"';
     // 소제목이 시작되는 블록에만 세로 이름표를 답니다 (블록 밖으로 조금 넘어가도 됩니다)
     const lbl = it.railTitle
       ? '<div class="fl-rail"><span>' + esc(it.railTitle) + '</span></div>' : '';
-    return '<div class="fl-blk' + railCls + '"' + oc + '>' + lbl + blockInner(it) + '</div>';
+    return '<div class="' + cls + '"' + oc + '>' + lbl + blockInner(it) + '</div>';
   }
 
   /* ---------------- 잼 / 나눔 / 쪽 묶기 ---------------- */
@@ -344,8 +369,9 @@
 
   function sliceItem(it, a, b) {
     return {
-      kind: it.kind, ch: it.ch, sec: it.sec, wrap: it.wrap, sep: it.sep, ttl: it.ttl, gen: it.gen,
+      kind: it.kind, ch: it.ch, sec: it.sec, lv: it.lv, wrap: it.wrap, sep: it.sep, ttl: it.ttl, gen: it.gen,
       units: it.units.slice(a, b),
+      brk: it.brk && a === 0 ? it.brk : (it.brk ? { b1: it.brk.b1, b2: it.brk.b2, b3: it.brk.b3 } : null),
       railTitle: a === 0 ? it.railTitle : null,
       part: a > 0
     };

@@ -840,34 +840,32 @@ html[data-headfont="1"] .h2{font-style:normal;letter-spacing:.01em}
 }
 [data-theme="light"] .era{background:#F3F4F6;color:#7A828E}
 
-/* 소제목 · 개요 막대 (v1.11.0 — 프레시룩 1·2단계 색 · v1.11.2 두께)
-   1단계는 본문 왼쪽 4px 막대, 2단계는 그 안쪽 6px 막대(3px→6px, 두 배).
-   왼쪽 여백은 4px + 1px 틈 + 6px = 11px 이고, 세로 이름표(13px)가 그 오른쪽에
-   서도록 본문 들여쓰기를 26px→30px 로 넓혔습니다.
-   색은 프레시룩 목차의 #RRGGBB 그대로이고, 어두운 화면·밝은 화면에 맞춘
-   두 가지 변형(--ocd / --ocl)을 함께 받습니다. */
-.sec{position:relative;--rail:var(--ocd,var(--oc,#2b3440))}
+/* 소제목 · 단원 수직선 3줄 (v1.12.34 — 66권 본문관찰 개관 3단계: 대단원 · 중단원 · 소단원)
+   왼쪽부터 1줄(.rail1 대단원, 4px, 진함) · 2줄(.rail2 중단원, 3px, 옅음) · 3줄(.rail3 소단원, 2px, 가장 옅음).
+   세 줄은 모두 같은 대단원 색(--oc 계열, 어두운 화면 --ocd / 밝은 화면 --ocl)을 쓰고 opacity 로 위계를 만듭니다.
+   단원 하나가 섹션 하나를 감싸고, 단원이 끊기는 자리에서 섹션이 닫혀 선도 함께 끊깁니다.
+   같은 대단원 안에서는 바깥 섹션(.sec1)의 .rail1 이 통째로 감싸 중단원·소단원 경계를 지나도 이어집니다.
+   본문 들여쓰기는 30px 그대로 — 세 줄(0~13px)과 세로 이름표(16px~)가 그 안에 들어갑니다. */
+.sec{position:relative;--rail:var(--ocd,var(--oc,#2b3440));--sec-pad:30px}
 html[data-theme="light"] .sec{--rail:var(--ocl,var(--oc,#2b3440))}
-.sec .rail{
-  position:absolute;left:0;top:0;bottom:0;width:4px;
-  background:var(--rail);border-radius:2px;opacity:.92;
-  box-shadow:0 0 0 .5px rgba(0,0,0,.22);
-}
-.sec .rail span{
-  position:absolute;left:13px;top:4.6em;
+.sec .rail{position:absolute;top:3px;bottom:3px;background:var(--rail);border-radius:2px;pointer-events:none}
+.sec .rail1{left:0;width:4px;opacity:.90}
+.sec .rail2{left:calc(6px - var(--sec-pad));width:3px;opacity:.45}
+.sec .rail3{left:calc(11px - var(--sec-pad));width:2px;opacity:.25}
+html[data-theme="light"] .sec .rail1{opacity:1}
+html[data-theme="light"] .sec .rail2{opacity:.55}
+html[data-theme="light"] .sec .rail3{opacity:.32}
+.sec > .sec-body{padding-left:0}
+.sec1 > .sec-body{padding-left:var(--sec-pad)}
+.sec-norail{--sec-pad:0px}
+.sec .rail1 span{
+  position:absolute;left:16px;top:4.6em;
   writing-mode:vertical-rl;text-orientation:mixed;
-  font-family:var(--ui);font-size:7.5px;letter-spacing:.2em;
+  font-family:var(--ui);font-size:7px;letter-spacing:.16em;
   color:var(--rail,#5a6472);white-space:nowrap;
-  padding:2px 0;opacity:.8;
+  padding:2px 0;opacity:.72;max-height:70vh;overflow:hidden;
 }
-.sec-body{padding-left:30px}
-.sec-norail .sec-body{padding-left:0}
-/* 2단계 중단락 — 1단계 막대 바로 안쪽에 6px 막대 (두 색이 나란히 보임)
-   v1.11.1 — 2단계 막대는 1단계보다 흐리게 그어 두 줄이 한 줄로 뭉쳐 보이지 않게 합니다.
-   불투명도는 --rail2-op 로 두고 테마별로 조금씩 다르게 잡습니다.
-   v1.11.2 — 두께 3px→6px. sec-body 들여쓰기(30px)에서 5px 를 빼 1단계 줄과 1px 틈을 둡니다. */
-.sec .sec2 .rail2{left:-25px;width:6px;opacity:var(--rail2-op,.42);background:var(--rail);box-shadow:none}
-.sec .sec2 .sec-body{padding-left:8px}
+html[data-theme="light"] .sec .rail1 span{opacity:.9}
 
 /* 제목 앞 동그란 색 점 */
 .hdot{
@@ -1811,7 +1809,6 @@ html[data-nameemph="0"] .dv-prev .c-place{font-weight:var(--fw,450)}
 .po .ln .sqrun,.box .sqrun{display:inline}
 .po .gutter{line-height:calc(var(--lh) * 1.05)}
 .sec-norail .sec-body{padding-left:0}
-.sec .rail span{max-height:78vh;overflow:hidden}
 .v .dq:first-child{margin-top:0}
 .v .dq.cont:first-child{margin-top:0}
 
@@ -1844,13 +1841,12 @@ html[data-nameemph="0"] .dv-prev .c-place{font-weight:var(--fw,450)}
   margin-right:6px;vertical-align:.06em;opacity:.9;
 }
 .outline-list button.lv2 .ot{padding-left:13px;font-size:12.5px;color:var(--ink-dim)}
+/* 3단계 소단원 (v1.12.34) — 개요 시트 3단계 들여쓰기 */
+.outline-list button.lv3 .ot{padding-left:26px;font-size:12px;color:var(--ink-dim)}
+.outline-list button.lv1 .ot{font-weight:600;color:var(--ink)}
 
 /* ---------- 화이트 모드 세부 보정 ---------- */
-/* 세로 개요 막대: 흰 바탕에서도 또렷하게 (색은 --ocl 로 바꾸는 규칙이 위에 있습니다) */
-[data-theme="light"] .sec .rail:not(.rail2){opacity:1}
-/* 2단계 막대(v1.11.1) — 밝은 바탕에서도 1단계보다 흐린 두 번째 줄로 남깁니다 */
-[data-theme="light"] .sec .sec2 .rail2{--rail2-op:.5}
-[data-theme="light"] .sec .rail span{opacity:.95}
+/* 세로 단원 수직선의 밝은 바탕 보정은 위 3줄 규칙(.sec .rail1/2/3)에 함께 두었습니다 */
 /* 인용부호는 배경에 묻히지 않게 조금 더 진하게 */
 [data-theme="light"] .qm{opacity:.45}
 /* 편지 박스 안쪽 이중 테두리가 종이처럼 보이도록 */
@@ -2374,10 +2370,9 @@ sup.vn::after{
 }
 /* 비교 중에는 페이지 여백을 줄여 칸들이 화면 안에 들어오게 */
 body.cmp-on #reader{padding-bottom:14px}
-.cmp-body .sec-body{padding-left:20px}
-.cmp-body .sec .rail span{display:none}   /* 비교 칸에서는 세로 이름표를 뺍니다 (제목이 위에 있습니다) */
-.cmp-body .sec .sec2 .rail2{left:-15px;width:6px}   /* v1.11.2 — 3px→6px */
-.cmp-body .sec .sec2 .sec-body{padding-left:6px}
+/* 비교 칸 — 3줄 수직선은 그대로 두고 들여쓰기만 줄입니다 (v1.12.34) */
+.cmp-body .sec{--sec-pad:18px}
+.cmp-body .sec .rail1 span{display:none}   /* 비교 칸에서는 세로 이름표를 뺍니다 (제목이 위에 있습니다) */
 .cmp-body .empty{padding:18px 0}
 /* 넓은 화면 — 칸 사이 여백을 넉넉히 주고, 글자는 기본 크기에서 조금만 줄입니다 */
 @media (min-width:600px){
@@ -2386,9 +2381,7 @@ body.cmp-on #reader{padding-bottom:14px}
   #chapter .cmp-grid .cmp-col:last-child{padding-right:0}
   #chapter .cmp-grid.cols-2{--fs:calc(var(--fs-base,17px) * .96)}
   #chapter .cmp-grid.cols-3{--fs:calc(var(--fs-base,17px) * .9)}
-  #chapter .cmp-body .sec-body{padding-left:16px}
-  #chapter .cmp-body .sec .sec2 .rail2{left:-11px;width:5px}   /* v1.11.2 — 2.5px→5px */
-  #chapter .cmp-body .sec .sec2 .sec-body{padding-left:7px}
+  #chapter .cmp-body .sec{--sec-pad:16px}
   #chapter .cmp-body .h1{margin-top:1.15em}
   #chapter .cmp-body .h1:first-child{margin-top:.35em}
 }
@@ -2408,10 +2401,8 @@ body.cmp-on #reader{padding-bottom:14px}
   #chapter .cmp-pick i{right:3px;font-size:7px}
   #chapter .cmp-sel{height:22px;padding:0 12px 0 2px;font-size:10px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #chapter .cmp-btn{height:20px;min-width:18px;padding:0 4px;font-size:9px}
-  #chapter .cmp-body .sec-body{padding-left:13px}
-  #chapter .cmp-body .sec .sec2 .rail2{left:-8px;width:4px}   /* v1.11.2 — 2px→4px */
-  #chapter .cmp-body .sec .sec2 .sec-body{padding-left:5px}
-  #chapter .cmp-body .sec .rail span{display:none}   /* 세로 글씨 이름표는 좁은 칸에서 뺍니다 */
+  #chapter .cmp-body .sec{--sec-pad:13px}
+  #chapter .cmp-body .sec .rail1 span{display:none}   /* 세로 글씨 이름표는 좁은 칸에서 뺍니다 */
   #chapter .cmp-body .h1{margin-top:1.1em}
   #chapter .cmp-body .h1:first-child{margin-top:.3em}
   /* 대화 실 — 좁은 칸에서는 들여쓰기를 줄여 본문 폭을 지킵니다 (v1.11.7) */

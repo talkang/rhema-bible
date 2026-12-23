@@ -1,11 +1,17 @@
 /* =========================================================
-   structure.js — 프레시룩 구조 겹쳐 그리기 (v1.11.0)
+   structure.js — 66권 본문관찰 개관 단원 겹쳐 그리기 (v1.12.34)
 
-   data/freshlook-structure.json (66권 1,831소제목 · 단락 · 시가 연 · 박스 58)을
-   읽어, 어떤 번역본을 그리든 그 번역본의 옛 소제목·문단·박스를 걷어내고
-   프레시룩의 소제목(1·2·3단계, 27색)·단락·시가 연·박스로 다시 세운 장 객체를
-   돌려줍니다. 절 번호만으로 맞추므로 내장 표준새번역과 불러온 모든 번역본
-   (개역개정·개역한글·국한문·새한글·쉬운말·공동번역·개역난외주·KJV …)에 똑같이 적용됩니다.
+   data/freshlook-structure.json (66권 개관 3단계 단원 — 대단원 154 · 중단원 428 ·
+   소단원 1,371 — 과 단락 · 시가 연 · 박스 58)을 읽어, 어떤 번역본을 그리든
+   그 번역본의 옛 소제목·문단·박스를 걷어내고 3단계 단원(대단원마다 다른 색)·
+   단락·시가 연·박스로 다시 세운 장 객체를 돌려줍니다. 절 번호만으로 맞추므로
+   내장 표준새번역과 불러온 모든 번역본(개역개정·개역한글·국한문·새한글·쉬운말·
+   공동번역·개역난외주·KJV …)에 똑같이 적용됩니다.
+
+   s 항목 = [level, startChap, startVerse, endChap, endVerse, colorHex, title]
+   level 1 = 대단원(굵고 진한 1줄) · 2 = 중단원(옅은 2줄) · 3 = 소단원(가장 옅은 3줄).
+   중단원·소단원은 대단원과 같은 colorHex 를 쓰고 화면에서 opacity 로 옅게 그립니다.
+
 
    원본 장 객체(book.ch[i])는 건드리지 않고 새 객체를 만들어 씁니다.
    ========================================================= */
@@ -38,22 +44,21 @@
     return 0;
   }
 
-  /* 이 장에 보이는 소제목 수 (1단계, 이어지는 것 제외) */
+  /* 이 장에서 시작하는 단원 수 (대단원·중단원·소단원 모두 — 이어지는 것은 빼고) */
   function headCount(bid, ch) {
     const B = bookData(bid);
     if (!B) return 0;
     let n = 0;
-    for (const s of B.s) if (s[0] === 1 && s[1] === ch) n++;
+    for (const s of B.s) if (s[1] === ch) n++;
     return n;
   }
 
-  /* 책 전체 소제목 목록 — 1·2단계만 (개요 시트·PC 인스펙터가 씁니다) */
+  /* 책 전체 단원 목록 — 1·2·3단계 모두 (개요 시트·PC 인스펙터가 씁니다) */
   function outlineOf(bid) {
     const B = bookData(bid);
     if (!B) return null;
     const out = [];
     for (const s of B.s) {
-      if (s[0] > 2) continue;
       out.push({ c: s[1], v: s[2], t: s[6], l: s[0], col: s[5] });
     }
     return out;
@@ -87,12 +92,13 @@
     }
     if (!seq.length) return chObj;
 
-    /* 2) 소제목 — 이 장에서 시작하는 것과, 앞 장에서 이어지는 것 */
+    /* 2) 단원 — 이 장에서 시작하는 것과, 앞 장에서 이어지는 것(1·2·3단계 모두)
+       이어지는 단원도 머리 블록(ct=1)을 내어 그 장 맨 위에서 수직선이 이어지게 합니다. */
     const starts = [], conts = [];
     for (const s of B.s) {
       const st = active(s, ch);
       if (st === 1) starts.push(s);
-      else if (st === 2 && s[0] <= 2) conts.push(s);   // 3단계는 이어지는 표시가 없습니다
+      else if (st === 2) conts.push(s);
     }
     conts.sort((a, b) => a[0] - b[0]);
     const headAt = {};

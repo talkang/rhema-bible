@@ -7346,7 +7346,7 @@
     const blocks = chObj.b || [];
     let banners = opts.torahBanners || null;
     let html = '';
-    let sec1 = false, sec2 = false;
+    let sec1 = false, sec2 = false, sec3 = false;
     let secIdx = 0;
 
     // 1절에서 시작하는 포션은 소제목보다 위(장 머리)에 배너를 둡니다
@@ -7366,35 +7366,43 @@
     const styleOf = (c, i) => c
       ? ' style="--oc:' + c[0] + ';--ocd:' + c[1] + ';--ocl:' + c[2] + '"' : (i >= 0 ? ' style="--oc:' + RAIL_COLORS[i % RAIL_COLORS.length] + '"' : '');
 
-    const closeSec2 = () => { if (!sec2) return ''; sec2 = false; return '</div></section>'; };
+    const closeSec3 = () => { if (!sec3) return ''; sec3 = false; return '</div></section>'; };
+    const closeSec2 = () => {
+      let out = closeSec3();
+      if (sec2) { sec2 = false; out += '</div></section>'; }
+      return out;
+    };
     const closeSec1 = () => {
       let out = closeSec2();
       if (sec1) { sec1 = false; out += '</div></section>'; }
       return out;
     };
+    /* 3단계 단원 (v1.12.34) — 대단원(1) · 중단원(2) · 소단원(3)을 겹쳐 싸고 수직선을 한 줄씩 둡니다.
+       .rail1(굵고 진함) · .rail2(옅음) · .rail3(가장 옅음)은 같은 색(--oc…)을 쓰고 CSS 가 opacity 로
+       위계를 만듭니다. 단원이 끊기는 자리에서 섹션이 닫히고 선도 함께 끊깁니다. */
     const openSec1 = (blk, cont) => {
       let out = closeSec1();
       const c = cols(blk);
       const st = c ? styleOf(c) : styleOf(null, secIdx++);
       const title = blk && blk.t ? String(blk.t).replace(/⟦\d+⟧/g, '') : '';
-      out += '<section class="sec' + (title ? '' : ' sec-norail') + '"' + st + '>' +
-        (title ? '<div class="rail" aria-hidden="true"><span>' + esc(title) + '</span></div>' : '') +
+      out += '<section class="sec sec1' + (title ? '' : ' sec-norail') + '"' + st + '>' +
+        (title ? '<div class="rail rail1" aria-hidden="true"><span>' + esc(title) + '</span></div>' : '') +
         '<div class="sec-body">';
       sec1 = true;
-      if (blk && !cont) {
+      if (blk && !cont && !blk.ct) {
         out += '<h2 class="h1">' + dot(blk) + headingHtml(blk.t, ctx) + eraHtml(blk, ctx) + '</h2>';
       }
       return out;
     };
-    const openSec2 = (blk) => {
-      if (!sec1) return openSec3(blk);
-      let out = closeSec2();
+    const openSec2 = (blk, cont) => {
+      let out = sec1 ? '' : openSec1(null, true);
+      out += closeSec2();
       const c = cols(blk);
       out += '<section class="sec sec2"' + (c ? styleOf(c) : styleOf(null, secIdx++)) + '>' +
         '<div class="rail rail2" aria-hidden="true"></div>' +
         '<div class="sec-body">';
       sec2 = true;
-      if (blk.ct) return out;      // 앞 장에서 이어지는 2단계 — 막대만 잇고 제목은 다시 쓰지 않습니다
+      if (!blk || blk.ct || cont) return out;   // 앞 장에서 이어지는 중단원 — 막대만 잇고 제목은 다시 쓰지 않습니다
       out += '<p class="h2">' + dot(blk) + headingHtml(blk.t, ctx) + eraHtml(blk, ctx) + '</p>';
       return out;
     };
@@ -7402,19 +7410,29 @@
       const c = cols(blk);
       return '<i class="hdot" aria-hidden="true"' + (c ? styleOf(c) : '') + '></i>';
     };
-    const head3 = (blk) => '<p class="h3">' + dot(blk) + headingHtml(blk.t, ctx) + eraHtml(blk, ctx) + '</p>';
-    function openSec3(blk) {
-      return '<p class="h3">' + dot(blk) + headingHtml(blk.t, ctx) + eraHtml(blk, ctx) + '</p>';
-    }
+    const openSec3 = (blk, cont) => {
+      let out = '';
+      if (!sec1) out += openSec1(null, true);
+      if (!sec2) out += openSec2(null, true);
+      out += closeSec3();
+      const c = cols(blk);
+      out += '<section class="sec sec3"' + (c ? styleOf(c) : styleOf(null, secIdx++)) + '>' +
+        '<div class="rail rail3" aria-hidden="true"></div>' +
+        '<div class="sec-body">';
+      sec3 = true;
+      if (!blk || blk.ct || cont) return out;   // 앞 장에서 이어지는 소단원 — 막대만 잇고 제목은 다시 쓰지 않습니다
+      out += '<p class="h3">' + dot(blk) + headingHtml(blk.t, ctx) + eraHtml(blk, ctx) + '</p>';
+      return out;
+    };
 
     for (const blk of blocks) {
       if (blk.k === 'h') {
         if (blk.l === 1) {
           html += openSec1(blk, blk.ct);
         } else if (blk.l === 2) {
-          html += openSec2(blk);
+          html += openSec2(blk, blk.ct);
         } else {
-          html += head3(blk);
+          html += openSec3(blk, blk.ct);
         }
         continue;
       }
