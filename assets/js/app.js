@@ -4323,7 +4323,7 @@
     showPanelInView(panel);
     FLTorah.load().then(() => {
       const week = FLTorah.weekFor(new Date());
-      panel.innerHTML = FLTorah.weekCardHtml(week) + FLTorah.listHtml();
+      panel.innerHTML = FLTorah.weekCardHtml(week) + FLTorah.schedHtml() + FLTorah.listHtml();
       const cur = week && week.cur;
       if (cur && cur.p && cur.p.length === 1) {
         const row = $('#tpRow' + cur.p[0]);
@@ -4340,6 +4340,15 @@
     if (!p) { toast('토라포션 자료를 불러오는 중입니다'); return; }
     $('#torahSub').textContent = 'PARASHA ' + p.n + ' / 54';
     $('#torahBody').innerHTML = FLTorah.detailHtml(n);
+    openSheet('sheet-torah');
+  }
+
+  /* v1.12.33 — 5787년 절기 읽기 (weeks 의 p:[] · torah 있는 행) */
+  function openFestivalSheet(d) {
+    const f = window.FLTorah && FLTorah.festival(d);
+    if (!f) { toast('절기 자료를 찾지 못했습니다'); return; }
+    $('#torahSub').textContent = '절기 · 5787';
+    $('#torahBody').innerHTML = FLTorah.festivalHtml(d);
     openSheet('sheet-torah');
   }
 
@@ -5738,6 +5747,8 @@
       }
       const tp = e.target.closest('[data-tp]');
       if (tp) { openTorahSheet(Number(tp.dataset.tp)); return; }
+      const fe = e.target.closest('[data-fe]');
+      if (fe) { openFestivalSheet(fe.dataset.fe); return; }
       const jump = e.target.closest('[data-jump]');
       if (jump) {
         const p = String(jump.dataset.jump).split('|');

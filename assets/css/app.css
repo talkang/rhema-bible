@@ -2084,6 +2084,31 @@ button.xrc-v{cursor:pointer}
 /* 지금 읽는 주의 포션 줄 강조 */
 .tp-row.cur{background:var(--accent-bg);border-radius:var(--btn-radius);padding-left:8px;padding-right:8px;margin:0 -6px}
 
+/* --- 5787년 토라 독서 일정 (v1.12.33) --- */
+.tp-wk-note{margin-top:6px;font-size:10.5px;line-height:1.8;color:var(--ink-faint)}
+.tp-sched{margin:0 0 14px}
+.tp-sched>summary{display:flex;align-items:baseline;justify-content:space-between;gap:8px;list-style:none;
+  padding:9px 11px;border-radius:var(--btn-radius);background:var(--field);cursor:pointer}
+.tp-sched>summary::-webkit-details-marker{display:none}
+.tp-sched>summary::marker{content:''}
+.tp-sched>summary:active{background:var(--field-on)}
+.tp-sched-t{font-family:var(--ui);font-size:12px;font-weight:600;letter-spacing:.03em;color:var(--text-strong)}
+.tp-sched-s{font-family:var(--ui);font-size:10px;color:var(--ink-faint);letter-spacing:.03em}
+.tp-srows{margin-top:2px}
+.tp-srow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:8px;row-gap:1px;align-items:baseline;
+  width:100%;padding:7px 4px;border:0;border-bottom:1px solid var(--line-soft);background:none;
+  text-align:left;cursor:pointer;color:inherit;font-family:var(--ui)}
+.tp-srow:last-child{border-bottom:0}
+.tp-srow:active{background:var(--field)}
+.tp-sd{font-size:10.5px;color:var(--accent);letter-spacing:.02em;white-space:nowrap}
+.tp-sd i{font-style:normal;font-size:9.5px;color:var(--ink-faint);margin-left:1px}
+.tp-sn{font-family:var(--fam);font-size:13.5px;font-weight:600;letter-spacing:.01em;color:var(--text-strong);min-width:0}
+.tp-shd{grid-column:3;font-size:10px;color:var(--ink-faint);white-space:nowrap;text-align:right}
+.tp-sr{grid-column:2/4;font-size:10.5px;color:var(--accent);letter-spacing:.01em}
+.tp-srow.fest .tp-sn{color:var(--accent)}
+.tp-srow.fest .tp-sr{color:var(--ink-dim)}
+.tp-srow.gap{cursor:default}
+
 /* =========================================================
    관주 · 원전분해 · 원어사전 (v1.10.9)
    ========================================================= */
