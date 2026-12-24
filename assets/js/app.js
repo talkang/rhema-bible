@@ -17,6 +17,9 @@
   const ST_TRB = 'transbooks';             // 번역본별 책 ("id:책번호" → book)
   const BUILTIN = 'builtin';               // 내장 새번역
 
+  /* v1.12.35 — 수정·추가용 연필 아이콘 (레마 노트 v1.2.80 과 같은 좌우대칭 선형 연필 SVG · 글자색·테마를 따라갑니다) */
+  const PENCIL_ICON = '<svg class="ic-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 3.5a2.1 2.1 0 0 0-3 3L17 19l4 1-1-4Z"/><path d="M9.5 5.5l-4 4"/></svg>';
+
   const S = {
     index: null,
     books: {},          // "번역본id:책번호" → book (지금 불러온 책 캐시)
@@ -1603,8 +1606,8 @@
   /* ---------------- 탈님 전용 인명·지명·색상 사전 (관리자 모드 · v1.11.14) ----------------
      · 기본 상태에서는 수정 버튼이 하나도 보이지 않습니다(친구에게는 읽기 전용).
      · ⚙ 읽기 설정 맨 아래 정보 줄(레마 바이블 · PWA v…)을 5번 연속 누르면 「관리자
-       사전 수정 모드」가 켜지고, 설정에 「✏️ 내 인명·지명·색상 사전」 줄과 절 정보
-       시트의 「✏️ 단어 색」 탭이 나타납니다. 다시 5번 누르면 꺼집니다.
+       사전 수정 모드」가 켜지고, 설정에 「내 인명·지명·색상 사전」 줄과 절 정보
+       시트의 「단어 색」 탭이 나타납니다. 다시 5번 누르면 꺼집니다.
      · 정한 단어는 localStorage(fl.dict.v1)에 남고, FLColor.colorize 가 규칙보다 먼저
        칠합니다. 추가·해제하는 순간 go() 로 본문을 다시 그려 바로 보입니다. */
   const LS_DICT = 'fl.dict.v1';
@@ -2041,7 +2044,7 @@
        모드를 끄면 새로고침 없이 바로 다시 살아납니다. */
     if (on) hlBarHide();
     else setTimeout(() => { try { hlBarSync(); } catch (e) {} }, 30);
-    /* 절 정보 시트의 「✏️ 단어 색」 탭 — 관리자 모드에서만 보입니다 */
+    /* 절 정보 시트의 「단어 색」 탭 — 관리자 모드에서만 보입니다 */
     const tab = document.querySelector('#verseTabs button[data-vtab="dict"]');
     if (tab) tab.hidden = !on || !VS.vn;
     if (!quiet) toast(on ? '관리자 사전 수정 모드 켜짐 — 다시 5번 누르면 꺼집니다' : '관리자 사전 수정 모드 꺼짐');
@@ -2373,7 +2376,7 @@
     /* 선택 범위를 조각(대화 블록·절)으로 나눠 둔 것 — 여러 절을 골라도 절마다 적용합니다 */
     pieces: null, selShown: '', selText: '' };
   /* 선택 범위 (v1.11.17) — 본문에서 글자를 골라 둔 채로 길게 누르거나
-     「✏️ 선택 범위 색 수정」 단추를 누르면 고른 구절 전체가 팝업에 들어갑니다. */
+     「선택 범위 색 수정」 단추를 누르면 고른 구절 전체가 팝업에 들어갑니다. */
   const LP_SEL_MAX = 200;
 
   /* 낱말로 볼 글자 — 한글·영문·숫자. 문장부호·따옴표에서 끊깁니다 */
@@ -2941,7 +2944,7 @@
   /* ---------- 선택 범위 → 색 수정 (v1.11.17) ----------
      모바일 브라우저는 선택 영역 위의 롱프레스를 자기 선택·메뉴로 가로채므로 두 길을 둡니다.
        ① 선택 범위 위에서 길게 누르면(우리 타이머·contextmenu 둘 다) 팝업
-       ② 선택하면 화면에 뜨는 작은 단추 「✏️ 선택 범위 색 수정」 */
+       ② 선택하면 화면에 뜨는 작은 단추 「선택 범위 색 수정」 */
   function lpSelText(r) {
     let t = '';
     try {
@@ -4914,7 +4917,7 @@
       '<span class="trgrab" data-trgrab="' + esc(t.id) + '" aria-hidden="true"' +
         ' title="잡고 위아래로 끌어 순서 바꾸기">≡</span>' : '';
     /* ▲▼ — 설정(관리) 목록에서만. 내장 본문도 자리를 옮길 수 있고,
-       이름·지우기(✎ ✕)만 내장 본문에서 뺍니다. */
+       이름 바꾸기(연필)·지우기(✕)만 내장 본문에서 뺍니다. */
     const ord = manage ?
       '<span class="trord">' +
         '<button type="button" class="trmv" data-trmv="' + esc(t.id) + '" data-dir="-1"' +
@@ -4931,7 +4934,7 @@
       '</button>' +
       cmpBtn +
       (!t.builtin && manage ?
-        '<button type="button" class="trx" data-trren="' + esc(t.id) + '" title="이름 바꾸기" aria-label="' + esc(t.name) + ' 이름 바꾸기">✎</button>' +
+        '<button type="button" class="trx" data-trren="' + esc(t.id) + '" title="이름 바꾸기" aria-label="' + esc(t.name) + ' 이름 바꾸기">' + PENCIL_ICON + '</button>' +
         '<button type="button" class="trx trdel" data-trdel="' + esc(t.id) + '" title="지우기" aria-label="' + esc(t.name) + ' 지우기">✕</button>' : '') +
       ord +
       '</div>';
