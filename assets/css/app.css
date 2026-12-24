@@ -2126,8 +2126,7 @@ button.xrc-v{cursor:pointer}
    바로 아래에 붙게 합니다. 테두리는 인라인 상자의 아래 끝(디센더 아래)에 붙어
    글씨에서 떨어져 보였습니다. 1.2px 점선 + 1.5px 띄움이 안드로이드 크롬에서
    가장 바짝 붙는 값입니다(사진 확인 · downloads/v1112-strong-*.png). */
-html[data-strong="dot"] .wst,
-html[data-strong="code"] .wst{
+html[data-strong="dot"] .wst{
   border-bottom:0;padding-bottom:0;
   text-decoration-line:underline;
   text-decoration-style:dotted;
@@ -2136,39 +2135,52 @@ html[data-strong="code"] .wst{
   text-underline-offset:1.5px;
   text-decoration-skip-ink:none;
 }
-html[data-strong="dot"] .wst:active,
-html[data-strong="code"] .wst:active{text-decoration-color:var(--accent)}
-/* v1.12.36 — 코드 모드: 본문 사이에 H7225 를 끼우지 않고 절 본문 바로 아래
-   별도 줄(.strong-under)에 코드 칩(.sc)으로 보여 줍니다. 본문은 점선 밑줄뿐입니다. */
-html[data-strong="code"] .wst::after{content:none}
+html[data-strong="dot"] .wst:active{text-decoration-color:var(--accent)}
 html[data-strong="hide"] .wst{border-bottom:0}
 
-/* ---------- 원어 코드 — 절 아래 줄 (v1.12.36) ---------- */
-.strong-under{
-  display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;
-  margin:.14em 0 .62em;padding:0;
-  font-family:var(--ui);font-weight:500;line-height:1.3;
-  color:var(--ink-dim);white-space:normal;text-decoration:none;
-}
-html:not([data-strong="code"]) .strong-under{display:none}
-.sc{
-  display:inline-flex;align-items:baseline;gap:3px;
-  margin:0;padding:2px 6px;border:0;border-radius:var(--btn-radius);
-  background:var(--chip-bg);color:var(--ink-dim);
-  font-family:var(--ui);font-size:11px;font-weight:500;letter-spacing:.01em;
-  line-height:1.35;cursor:pointer;white-space:nowrap;
-  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
+/* ---------- 원어 코드 「코드」 모드 — 낱말 바로 아래 1:1 (v1.12.37) ----------
+   v1.12.36 의 절 아래 칩 목록(.strong-under)을 없애고, 각 낱말 버튼(.wst)을
+   위(한글 낱말) · 아래(스트롱코드) 두 줄짜리 수직 스택으로 세워 코드가
+   낱말 밑줄처럼 바로 아래 붙게 합니다(루비 표시).
+   · inline-flex column 의 기준선은 첫 줄(한글)의 기준선이라, vertical-align
+     기본값(baseline)이면 주변 일반 글자와 한글 윗줄이 그대로 나란히 맞습니다.
+   · ::after 는 낱말의 8색·굵기·글꼴을 물려받지 않도록 color·font 를 따로 정합니다.
+   · 한 낱말에 코드가 여럿 붙은 자리(⟦H3117⟧⟦H3605⟧)는 data-strong2 를 함께. */
+html[data-strong="code"] .wst{
+  display:inline-flex;flex-direction:column;align-items:center;
+  vertical-align:baseline;
+  margin:0 .07em;padding:0;
+  line-height:1.22;
+  border-bottom:0;
   text-decoration:none;
+  white-space:nowrap;
 }
-.sc b{
-  font-family:var(--ui);font-size:11px;font-weight:600;font-style:normal;
-  color:var(--ink-2);letter-spacing:.01em;
+html[data-strong="code"] .wst::after{
+  content:attr(data-strong);
+  display:block;
+  font-family:var(--ui);
+  font-size:.54em;
+  font-weight:400;font-style:normal;
+  line-height:1.1;
+  letter-spacing:-.02em;
+  color:var(--ink-dim);
+  margin-top:1px;
+  white-space:nowrap;
+  pointer-events:none;
+  -webkit-user-select:none;user-select:none;
 }
-.sc .scw{font-family:var(--ui);font-size:11px;font-weight:500;color:var(--ink-dim)}
-.sc:active{background:var(--field-on);color:var(--accent)}
-.sc:active b,.sc:active .scw{color:var(--accent)}
-.sc:focus-visible{outline:1.5px solid var(--accent);outline-offset:1px}
-.gen-l > .strong-under{grid-column:1 / -1}
+html[data-strong="code"] .wst[data-strong2]::after{
+  content:attr(data-strong) " " attr(data-strong2);
+}
+html[data-strong="code"] .wst:active{background:var(--field-on)}
+html[data-strong="code"] .wst:active::after{color:var(--accent)}
+/* 코드 줄이 들어갈 만큼만 절 줄간격을 여유 있게 — 윗줄 코드와 아랫줄 한글이 겹치지 않게 */
+html[data-strong="code"] .v,
+html[data-strong="code"] .po .ln,
+html[data-strong="code"] .po .gutter,
+html[data-strong="code"] .gen-l{
+  line-height:calc(var(--lh) + .62);
+}
 
 /* 절 번호 — 누를 수 있다는 것을 알리지 않고 손가락 영역만 넓힙니다 */
 sup.vn, .po .gutter{cursor:pointer}

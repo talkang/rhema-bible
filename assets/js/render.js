@@ -6565,7 +6565,7 @@
      앞 요소까지 함께 감쌉니다(낱말 하나 = 버튼 하나). */
   const JOSA = /^(이|가|의|을|를|은|는|에|께|께서|에게|에게서|와|과|도|로|으로|만|들|부터|까지|에서|으로서|으로써|이라|이란|이며|이니|이신|이시|이요|이여|이었|이고|이나|이오|이야|란|라|며|니|여|요|나)$/;
 
-  function wrapStrong(html, mode, ctxV, collect) {
+  function wrapStrong(html, mode, ctxV) {
     if (html.indexOf('\u0001') < 0 && html.indexOf('\u0005') < 0) return html;
     const re = /<[^>]*>|\u0001([HG]\d{1,4}[ab]?)\u0002/g;
     const segs = [];
@@ -6597,11 +6597,22 @@
       return -1;
     }
 
+    /* v1.12.37 — 바로 앞 토큰과 이어진 토큰(⟦H3117⟧⟦H3605⟧)은 같은 낱말에
+       코드가 여럿 붙은 자리입니다. 첫 토큰이 만든 버튼에 data-strong2 로 모읍니다. */
+    const owner = {};   // 토큰 조각 번호 → 그 버튼의 startAt 키
     for (let i = 0; i < segs.length; i++) {
       if (segs[i].t !== 'k') continue;
       const code = segs[i].c;
       let k = i - 1, skipped = 0;
       while (isClose(segs[k])) { skipped++; k--; }
+      if (k >= 0 && segs[k].t === 'k') {
+        const own = owner[k];
+        if (own !== undefined && startAt[own]) {
+          (startAt[own].more || (startAt[own].more = [])).push(code);
+          owner[i] = own;
+        }
+        continue;
+      }
       if (k < 0 || segs[k].t !== 'x') continue;
       const textSeg = k;
       // 난외주 자리표(\u0005n\u0006)·남은 토큰은 낱말로 치지 않습니다.
@@ -6626,18 +6637,7 @@
       if (startAt[startSeg] || startAt[textSeg] || endAt[closeAt]) continue;
       startAt[startSeg] = { off: off, code: code };
       endAt[closeAt] = code;
-      /* v1.12.36 — 코드 모드의 본문 아래 줄 칩에 쓸 낱말을 모읍니다 */
-      if (collect) {
-        let w = '';
-        const lim = Math.min(closeAt, segs.length - 1);
-        for (let k = startSeg; k <= lim; k++) {
-          const sg2 = segs[k];
-          if (sg2.t === 'x') w += (k === startSeg ? sg2.s.slice(off) : sg2.s);
-        }
-        w = w.replace(/\s+/g, ' ').trim();
-        if (w.length > 18) { const mm2 = /(\S+)$/.exec(w); if (mm2) w = mm2[1]; }
-        collect.push({ code: code, word: w });
-      }
+      owner[i] = startSeg;
     }
     if (!Object.keys(endAt).length) return html;
 
@@ -6647,48 +6647,33 @@
       const st = startAt[i];
       const closeHere = !!endAt[i];
       const closeFirst = closeHere && isClose(sg);   // 닫는 태그 앞에서 닫습니다
-      if (closeFirst) out += '</button>';
+      if (closeFirst) out += '</span></button>';
       if (sg.t === 'g') {
-        if (st && st.off === 0) out += openBtn(st.code, ctxV);
+        if (st && st.off === 0) out += openBtn(st, ctxV);
         out += sg.s;
       } else if (sg.t === 'x') {
-        if (st && st.off > 0) out += sg.s.slice(0, st.off) + openBtn(st.code, ctxV) + sg.s.slice(st.off);
-        else if (st) out += openBtn(st.code, ctxV) + sg.s;
+        if (st && st.off > 0) out += sg.s.slice(0, st.off) + openBtn(st, ctxV) + sg.s.slice(st.off);
+        else if (st) out += openBtn(st, ctxV) + sg.s;
         else out += sg.s;
       }
-      if (closeHere && !closeFirst) out += '</button>';
+      if (closeHere && !closeFirst) out += '</span></button>';
     }
     return out;
   }
 
-  function openBtn(code, ctxV) {
+  function openBtn(st, ctxV) {
+    const code = st.code;
+    const more = (st.more && st.more.length) ? st.more : null;
     return '<button type="button" class="wst" data-strong="' + code + '"' +
+      (more ? ' data-strong2="' + more.join(' ') + '"' : '') +
       (ctxV ? ' data-v="' + ctxV + '"' : '') +
-      ' title="' + code + ' 원어 보기">';
+      ' title="' + (more ? [code].concat(more).join(' ') : code) + ' 원어 보기"><span class="wt">';
   }
 
-  /* ---------- 원어 코드 — 본문 아래 줄 (v1.12.36) ----------
-     strongMode === 'code' 일 때 본문 글 사이에 H7225 를 끼우지 않고,
-     절 본문 바로 아래 별도 줄에 코드 칩으로 나열합니다. 칩을 누르면 원어 카드.
-     같은 코드가 한 절에 여러 번 나오면 처음 것만 남깁니다(순서 유지). */
-  function strongUnderHtml(bag, vn) {
-    if (!bag || !bag.length) return '';
-    const seen = {}, items = [];
-    for (const it of bag) {
-      if (!it || !it.code || seen[it.code]) continue;
-      seen[it.code] = 1;
-      items.push(it);
-    }
-    if (!items.length) return '';
-    let h = '<span class="strong-under" aria-label="' + vn + '절 원어 코드">';
-    for (const it of items) {
-      h += '<button type="button" class="sc" data-strong="' + esc(it.code) + '" data-word="' +
-        esc(it.word || '') + '" data-v="' + vn + '" title="' + esc(it.code + (it.word ? ' ' + it.word : '')) +
-        ' 원어 보기"><b>' + esc(it.code) + '</b>' +
-        (it.word ? '<span class="scw">' + esc(it.word) + '</span>' : '') + '</button>';
-    }
-    return h + '</span>';
-  }
+  /* ---------- 원어 코드 — 낱말 바로 아래 1:1 (v1.12.37) ----------
+     strongMode === 'code' 일 때는 각 낱말 버튼(.wst)에 붙은 data-strong 을
+     CSS ::after 로 글자 바로 아래 루비처럼 보여 줍니다(app.css).
+     v1.12.36 의 절 아래 칩 목록(.strong-under)은 없앴습니다. */
 
   function inner(r, ctx) {
     /* 난외주 표시는 색 입히기 전에 빼 둡니다 — 어구 안의 이름·지명이
@@ -6729,7 +6714,7 @@
     html = html.replace(/\u0001(\d+)\u0002/g, (_, id) => chip(id, ctx.fnTable));
     const mode = ctx.strongMode || 'dot';
     if (mode === 'off') html = html.replace(ST_TOKEN, '');
-    else html = wrapStrong(html, mode, ctx.curVerse, (mode === 'code' && ctx.strongBag) ? ctx.strongBag : null);
+    else html = wrapStrong(html, mode, ctx.curVerse);
     if (slots.length) {
       html = html.replace(/\u0005(\d+)\u0006/g, (_, k) => noteBtn(slots[Number(k)], ctx.curVerse, ctx));
     }
@@ -6808,7 +6793,6 @@
     for (const v of vs) {
       ctx.curVerse = v.n;
       ctx.curVerseText = v.t || '';
-      if (!opts.noStrong) ctx.strongBag = [];
       if (ctx.occVerse !== v.n) { ctx.occVerse = v.n; ctx.occBase = Object.create(null); }
       const inQuote = !auto && (ctx.state.dq || ctx.state.sq);
       /* v1.12.14 — 소선지서(28~39): 절 첫머리 대화 열림표(OPEN_AT)의 화자를 따옴표 역본에도 */
@@ -6924,9 +6908,6 @@
         html += body;
       }
       if (pendingVn) html += pendingVn;
-      if (!opts.noStrong && ctx.strongMode === 'code' && ctx.strongBag && ctx.strongBag.length) {
-        html += strongUnderHtml(ctx.strongBag, v.n);
-      }
       prevN = v.n;
       first = false;
     }
@@ -7041,7 +7022,6 @@
       ctx.curVerse = v.n;
       ctx.curVerseText = v.t || '';
       if (ctx.occVerse !== v.n) { ctx.occVerse = v.n; ctx.occBase = Object.create(null); }
-      ctx.strongBag = [];
       const lines = auto ? poemLines(ctx.bookId, ctx.chap, v) : (v.l || []);
       const stanza = (v.sb && prevN && v.n !== prevN) ? ' stanza' : '';
       let linesHtml = '';
@@ -7116,7 +7096,7 @@
       });
       const g = (v.n !== prevN) ? v.n + xrFor(v.n, ctx) : '';
       html += '<div class="st' + stanza + '"><span class="gutter" data-v="' + v.n + '">' + g + '</span>' +
-        '<div class="lines">' + linesHtml + (ctx.strongMode === 'code' ? strongUnderHtml(ctx.strongBag, v.n) : '') + stdFnBadge(v.n, ctx) + noteBadge(v.n, ctx) + '</div></div>';
+        '<div class="lines">' + linesHtml + stdFnBadge(v.n, ctx) + noteBadge(v.n, ctx) + '</div></div>';
       prevN = v.n;
     }
     stack.length = 0;
@@ -7154,7 +7134,6 @@
       if (ctx.occVerse !== v.n) { ctx.occVerse = v.n; ctx.occBase = Object.create(null); }
       const lines = auto ? poemLines(ctx.bookId, ctx.chap, v) : (v.l || []);
       const stanza = (v.sb && prevN && v.n !== prevN) ? ' stanza' : '';
-      ctx.strongBag = [];
       const subs = [];
       let vNarr = '';
       lines.forEach((ln, li) => {
@@ -7244,7 +7223,6 @@
         }
         if (l2Open) linesHtml += '</div>';
         if (ci === chunks.length - 1) {
-          if (ctx.strongMode === 'code') linesHtml += strongUnderHtml(ctx.strongBag, v.n);
           linesHtml += stdFnBadge(v.n, ctx) + noteBadge(v.n, ctx);
         }
         const g = (ci === 0) ? (v.n + xrFor(v.n, ctx)) : '';
@@ -7281,7 +7259,6 @@
       noteMap: collectNotes(chObj),
       stdFnMap: opts.stdFnMap || null,   // 공통 각주 — 내장 표준새번역 각주 (v1.12.36)
       auxNotes: opts.auxNotes || null,   // 불러온 개역난외주 번역본의 난외주 (v1.12.36)
-      strongBag: [],                     // 코드 모드 — 절별 원어 코드 모음 (v1.12.36)
       // 대화 따옴표가 없는 한국어 본문(개역개정·개역한글·국한문·난외주·원어)은
       // 발화 도입어와 인용 종결구로 대화를 자동 분리합니다.
       // 장 하나에 남은 따옴표 자국 하나로 장이 뒤집히지 않도록, 그 책(역본)이
@@ -7341,28 +7318,22 @@
   function genLineHtml(line, ctx) {
     const lv = line.lv ? ' lv1' : '';
     const fs = line.fs;
-    /* v1.12.36 — 코드 모드: 족보 줄도 줄 아래에 원어 코드를 한 번만 모아 둡니다 */
-    const codeMode = ctx.strongMode === 'code';
     if (!fs || fs.length < 2) {
-      ctx.strongBag = [];
       const b0 = renderStream([{ n: line.n, t: line.t }], ctx, { headless: true, noStrong: true });
-      const su0 = codeMode ? strongUnderHtml(ctx.strongBag, line.n) : '';
-      return '<span class="gen-l' + lv + '">' + b0 + su0 + '</span>';
+      return '<span class="gen-l' + lv + '">' + b0 + '</span>';
     }
     const vars = line.lay === 'a'
       ? ' style="--w1:' + line.w1 + 'em;--w2:' + line.w2 + 'em"'
       : (line.lay === 'l' || line.lay === 'p' || line.lay === 'e'
         ? ' style="--w1:' + line.w1 + 'em"' : '');
     let body = '';
-    ctx.strongBag = [];
     for (let i = 0; i < fs.length; i++) {
       if (i) body += ' ';
       body += '<span class="gf gf-' + fs[i].r + '">' +
         renderStream([{ n: line.n, t: fs[i].t }], ctx, { headless: true, noVn: i > 0, noStrong: true }) +
         '</span>';
     }
-    const su = codeMode ? strongUnderHtml(ctx.strongBag, line.n) : '';
-    return '<span class="gen-l' + lv + '" data-lay="' + line.lay + '"' + vars + '>' + body + su + '</span>';
+    return '<span class="gen-l' + lv + '" data-lay="' + line.lay + '"' + vars + '>' + body + '</span>';
   }
 
   /* 한 묶음(세대·가문·한 절) = 얼룩말 줄무늬 한 칸 */
@@ -7581,7 +7552,7 @@
   global.FLRender = { renderChapter, makeCtx, renderStream, renderPoemVerses, RAIL_COLORS,
     xrefChapterHtml, xrefVerseHtml, XR_LEVEL, wrapStrong, ST_TOKEN, autoRuns,
     notesOf, noteList, noteBadge, eraHtml, eraListFor,
-    stdFnMapOf, stdFnBadge, isKoreanBook, collectNotes, setNotes, strongUnderHtml,
+    stdFnMapOf, stdFnBadge, isKoreanBook, collectNotes, setNotes,
     hasQuotes, bookQuoteProfile, speakerKind, updateSpeaker, speakerCls,
     genealogyRuns, genHtml, genUnits, verseText, boxBody };
 })(window);

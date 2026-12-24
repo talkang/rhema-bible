@@ -5819,7 +5819,7 @@
     $$('#seg-strong button').forEach(b => b.onclick = () => {
       S.opts.strong = b.dataset.v; saveSettings(); applyOptions();
       toast({ dot: '원어가 있는 낱말에 은은한 점선을 그립니다 — 누르면 원어 카드',
-        code: '본문 아래 줄에 원어 코드(H7225)를 보여 줍니다 — 코드를 누르면 원어 카드',
+        code: '낱말 바로 아래에 원어 코드(H7225)를 보여 줍니다 — 누르면 원어 카드',
         hide: '표시 없이 깨끗한 본문 — 낱말을 누르면 원어 카드' }[b.dataset.v]);
       if (S.book) go(S.bookId, S.chap, { keepScroll: true });
     });
