@@ -101,14 +101,26 @@
     return (map && map[Number(vn)]) || [];
   }
 
-  /* 절 번호 옆 ✦난외주 배지 */
+  /* 절 번호 옆 ✦난외주 배지 — 지금 번역본 자체의 난외주가 없으면
+     사용자가 이미 불러온 개역난외주 번역본의 같은 절 난외주를 이어 보여 줍니다 (v1.12.36) */
   function noteBadge(vn, ctx) {
-    if (ctx.showNotes === false || !ctx.noteMap) return '';
-    const list = ctx.noteMap[Number(vn)];
-    if (!list || !list.length) return '';
-    return '<button type="button" class="xn" data-note="' + vn + '" title="' + vn +
-      '절 난외주 ' + list.length + '개" aria-label="' + vn + '절 난외주 ' + list.length +
-      '개 보기">난외주</button>';
+    if (ctx.showNotes === false) return '';
+    const list = ctx.noteMap && ctx.noteMap[Number(vn)];
+    if (list && list.length) {
+      return '<button type="button" class="xn" data-note="' + vn + '" title="' + vn +
+        '절 난외주 ' + list.length + '개" aria-label="' + vn + '절 난외주 ' + list.length +
+        '개 보기">난외주</button>';
+    }
+    if (ctx.auxNotes && ctx.auxNotes.length) {
+      for (const a of ctx.auxNotes) {
+        const l2 = a.map && a.map[Number(vn)];
+        if (!l2 || !l2.length) continue;
+        return '<button type="button" class="xn" data-note="' + vn + '" data-ntr="' + esc(a.tid) +
+          '" title="' + vn + '절 난외주 ' + l2.length + '개 · ' + esc(a.label || '') +
+          '" aria-label="' + vn + '절 난외주 ' + l2.length + '개 보기(' + esc(a.label || '') + ')">난외주</button>';
+      }
+    }
+    return '';
   }
 
   /* 낱말 뒤 작은 기호(①) — 누르면 난외주 시트 */
@@ -168,6 +180,66 @@
     const letter = rec ? rec[0] : String.fromCharCode(97 + (Number(id) % 26));
     return '<button class="fn" data-fn="' + id + '">' + esc(letter) + '</button>';
   }
+
+  /* ---------- 공통 각주 (v1.12.36) ----------
+     내장 표준새번역 장 객체의 fn(각주표)과 본문의 ⟦n⟧ 표를 절 번호별로 모읍니다.
+     다른 한글 번역본을 읽을 때도 같은 책·장·절 위치의 표준새번역 각주를
+     절 번호 옆 「각주」 배지로 보여 주기 위한 자료입니다.
+     표준새번역 자체를 볼 때는 본문 안 a·b·c 칩이 그대로 동작하므로
+     이 배지를 넘기지 않습니다(중복 배지 금지). */
+  const FN_MARK_RE = /⟦(\d+)⟧/g;
+  function stdFnMapOf(chObj) {
+    const fn = (chObj && chObj.fn) || [];
+    if (!fn.length) return null;
+    const map = {};
+    for (const blk of chObj.b || []) {
+      for (const v of blk.vs || []) {
+        const text = v.t !== undefined ? v.t : (v.l || []).join(' ');
+        if (!text || text.indexOf('⟦') < 0) continue;
+        FN_MARK_RE.lastIndex = 0;
+        let m;
+        while ((m = FN_MARK_RE.exec(text))) {
+          const id = Number(m[1]);
+          const rec = fn[id];
+          if (!rec) continue;
+          const list = map[v.n] || (map[v.n] = []);
+          if (list.some(x => x.id === id)) continue;
+          list.push({ id: id, letter: rec[0] || '', text: rec[1] || '' });
+        }
+      }
+    }
+    return Object.keys(map).length ? map : null;
+  }
+  /* 절 번호 옆 공통 각주 배지 — 내장 표준새번역 각주가 있는 절에만 */
+  function stdFnBadge(vn, ctx) {
+    if (!ctx.stdFnMap) return '';
+    const list = ctx.stdFnMap[Number(vn)];
+    if (!list || !list.length) return '';
+    return '<button type="button" class="xf" data-sfn="' + vn + '" title="' + vn +
+      '절 표준새번역 각주 ' + list.length + '개" aria-label="' + vn +
+      '절 표준새번역 각주 ' + list.length + '개 보기">각주</button>';
+  }
+  /* 한글 본문 판별 — 번역본 이름이 아니라 실제 본문 글자로 봅니다
+     (KJV·ESV·NASB 같은 영문 전용 번역본에는 공통 각주 배지를 달지 않습니다) */
+  const HANGUL_RE = /[가-힣]/;
+  function isKoreanBook(book) {
+    if (!book || !book.ch) return false;
+    const n = Math.min(book.ch.length, 3);
+    for (let i = 0; i < n; i++) {
+      const ch = book.ch[i];
+      if (!ch) continue;
+      for (const blk of ch.b || []) {
+        const vs = blk.vs || [];
+        for (let k = 0; k < vs.length && k < 3; k++) {
+          const v = vs[k];
+          const t = v.t !== undefined ? v.t : (v.l || []).join(' ');
+          if (HANGUL_RE.test(t || '')) return true;
+        }
+      }
+    }
+    return false;
+  }
+  function setNotes(key, map) { NOTE_STORE[key] = map; }
 
   /* ---------- 따옴표 없는 한국어 본문의 대화 자동 분리 ----------
      개역개정·개역한글·개역개정 국한문·개역난외주·개역개정(원어)처럼 본문에
@@ -6493,7 +6565,7 @@
      앞 요소까지 함께 감쌉니다(낱말 하나 = 버튼 하나). */
   const JOSA = /^(이|가|의|을|를|은|는|에|께|께서|에게|에게서|와|과|도|로|으로|만|들|부터|까지|에서|으로서|으로써|이라|이란|이며|이니|이신|이시|이요|이여|이었|이고|이나|이오|이야|란|라|며|니|여|요|나)$/;
 
-  function wrapStrong(html, mode, ctxV) {
+  function wrapStrong(html, mode, ctxV, collect) {
     if (html.indexOf('\u0001') < 0 && html.indexOf('\u0005') < 0) return html;
     const re = /<[^>]*>|\u0001([HG]\d{1,4}[ab]?)\u0002/g;
     const segs = [];
@@ -6554,6 +6626,18 @@
       if (startAt[startSeg] || startAt[textSeg] || endAt[closeAt]) continue;
       startAt[startSeg] = { off: off, code: code };
       endAt[closeAt] = code;
+      /* v1.12.36 — 코드 모드의 본문 아래 줄 칩에 쓸 낱말을 모읍니다 */
+      if (collect) {
+        let w = '';
+        const lim = Math.min(closeAt, segs.length - 1);
+        for (let k = startSeg; k <= lim; k++) {
+          const sg2 = segs[k];
+          if (sg2.t === 'x') w += (k === startSeg ? sg2.s.slice(off) : sg2.s);
+        }
+        w = w.replace(/\s+/g, ' ').trim();
+        if (w.length > 18) { const mm2 = /(\S+)$/.exec(w); if (mm2) w = mm2[1]; }
+        collect.push({ code: code, word: w });
+      }
     }
     if (!Object.keys(endAt).length) return html;
 
@@ -6581,6 +6665,29 @@
     return '<button type="button" class="wst" data-strong="' + code + '"' +
       (ctxV ? ' data-v="' + ctxV + '"' : '') +
       ' title="' + code + ' 원어 보기">';
+  }
+
+  /* ---------- 원어 코드 — 본문 아래 줄 (v1.12.36) ----------
+     strongMode === 'code' 일 때 본문 글 사이에 H7225 를 끼우지 않고,
+     절 본문 바로 아래 별도 줄에 코드 칩으로 나열합니다. 칩을 누르면 원어 카드.
+     같은 코드가 한 절에 여러 번 나오면 처음 것만 남깁니다(순서 유지). */
+  function strongUnderHtml(bag, vn) {
+    if (!bag || !bag.length) return '';
+    const seen = {}, items = [];
+    for (const it of bag) {
+      if (!it || !it.code || seen[it.code]) continue;
+      seen[it.code] = 1;
+      items.push(it);
+    }
+    if (!items.length) return '';
+    let h = '<span class="strong-under" aria-label="' + vn + '절 원어 코드">';
+    for (const it of items) {
+      h += '<button type="button" class="sc" data-strong="' + esc(it.code) + '" data-word="' +
+        esc(it.word || '') + '" data-v="' + vn + '" title="' + esc(it.code + (it.word ? ' ' + it.word : '')) +
+        ' 원어 보기"><b>' + esc(it.code) + '</b>' +
+        (it.word ? '<span class="scw">' + esc(it.word) + '</span>' : '') + '</button>';
+    }
+    return h + '</span>';
   }
 
   function inner(r, ctx) {
@@ -6622,7 +6729,7 @@
     html = html.replace(/\u0001(\d+)\u0002/g, (_, id) => chip(id, ctx.fnTable));
     const mode = ctx.strongMode || 'dot';
     if (mode === 'off') html = html.replace(ST_TOKEN, '');
-    else html = wrapStrong(html, mode, ctx.curVerse);
+    else html = wrapStrong(html, mode, ctx.curVerse, (mode === 'code' && ctx.strongBag) ? ctx.strongBag : null);
     if (slots.length) {
       html = html.replace(/\u0005(\d+)\u0006/g, (_, k) => noteBtn(slots[Number(k)], ctx.curVerse, ctx));
     }
@@ -6701,6 +6808,7 @@
     for (const v of vs) {
       ctx.curVerse = v.n;
       ctx.curVerseText = v.t || '';
+      if (!opts.noStrong) ctx.strongBag = [];
       if (ctx.occVerse !== v.n) { ctx.occVerse = v.n; ctx.occBase = Object.create(null); }
       const inQuote = !auto && (ctx.state.dq || ctx.state.sq);
       /* v1.12.14 — 소선지서(28~39): 절 첫머리 대화 열림표(OPEN_AT)의 화자를 따옴표 역본에도 */
@@ -6750,7 +6858,7 @@
       }
 
       let pendingVn = (v.n !== prevN) ? '<sup class="vn" data-v="' + v.n + '">' + v.n + '</sup>' +
-        xrFor(v.n, ctx) + noteBadge(v.n, ctx) : null;
+        xrFor(v.n, ctx) + stdFnBadge(v.n, ctx) + noteBadge(v.n, ctx) : null;
       if (noVn) pendingVn = null;
       if (!pendingVn && !first) html += ' ';
       if (pendingVn && !first && !inline) html += ' ';
@@ -6816,6 +6924,9 @@
         html += body;
       }
       if (pendingVn) html += pendingVn;
+      if (!opts.noStrong && ctx.strongMode === 'code' && ctx.strongBag && ctx.strongBag.length) {
+        html += strongUnderHtml(ctx.strongBag, v.n);
+      }
       prevN = v.n;
       first = false;
     }
@@ -6930,6 +7041,7 @@
       ctx.curVerse = v.n;
       ctx.curVerseText = v.t || '';
       if (ctx.occVerse !== v.n) { ctx.occVerse = v.n; ctx.occBase = Object.create(null); }
+      ctx.strongBag = [];
       const lines = auto ? poemLines(ctx.bookId, ctx.chap, v) : (v.l || []);
       const stanza = (v.sb && prevN && v.n !== prevN) ? ' stanza' : '';
       let linesHtml = '';
@@ -7004,7 +7116,7 @@
       });
       const g = (v.n !== prevN) ? v.n + xrFor(v.n, ctx) : '';
       html += '<div class="st' + stanza + '"><span class="gutter" data-v="' + v.n + '">' + g + '</span>' +
-        '<div class="lines">' + linesHtml + noteBadge(v.n, ctx) + '</div></div>';
+        '<div class="lines">' + linesHtml + (ctx.strongMode === 'code' ? strongUnderHtml(ctx.strongBag, v.n) : '') + stdFnBadge(v.n, ctx) + noteBadge(v.n, ctx) + '</div></div>';
       prevN = v.n;
     }
     stack.length = 0;
@@ -7042,6 +7154,7 @@
       if (ctx.occVerse !== v.n) { ctx.occVerse = v.n; ctx.occBase = Object.create(null); }
       const lines = auto ? poemLines(ctx.bookId, ctx.chap, v) : (v.l || []);
       const stanza = (v.sb && prevN && v.n !== prevN) ? ' stanza' : '';
+      ctx.strongBag = [];
       const subs = [];
       let vNarr = '';
       lines.forEach((ln, li) => {
@@ -7130,7 +7243,10 @@
           linesHtml += '<span class="ln">' + s.html + '</span>';
         }
         if (l2Open) linesHtml += '</div>';
-        if (ci === chunks.length - 1) linesHtml += noteBadge(v.n, ctx);
+        if (ci === chunks.length - 1) {
+          if (ctx.strongMode === 'code') linesHtml += strongUnderHtml(ctx.strongBag, v.n);
+          linesHtml += stdFnBadge(v.n, ctx) + noteBadge(v.n, ctx);
+        }
         const g = (ci === 0) ? (v.n + xrFor(v.n, ctx)) : '';
         const cls = 'st' + (ci === 0 ? stanza : '') + (ci < chunks.length - 1 ? ' partm' : '');
         html += '<div class="' + cls + '"><span class="gutter" data-v="' + v.n + '">' + g + '</span>' +
@@ -7163,6 +7279,9 @@
       strongMode: opts.strongMode || 'dot',
       showNotes: opts.showNotes !== false,
       noteMap: collectNotes(chObj),
+      stdFnMap: opts.stdFnMap || null,   // 공통 각주 — 내장 표준새번역 각주 (v1.12.36)
+      auxNotes: opts.auxNotes || null,   // 불러온 개역난외주 번역본의 난외주 (v1.12.36)
+      strongBag: [],                     // 코드 모드 — 절별 원어 코드 모음 (v1.12.36)
       // 대화 따옴표가 없는 한국어 본문(개역개정·개역한글·국한문·난외주·원어)은
       // 발화 도입어와 인용 종결구로 대화를 자동 분리합니다.
       // 장 하나에 남은 따옴표 자국 하나로 장이 뒤집히지 않도록, 그 책(역본)이
@@ -7222,22 +7341,28 @@
   function genLineHtml(line, ctx) {
     const lv = line.lv ? ' lv1' : '';
     const fs = line.fs;
+    /* v1.12.36 — 코드 모드: 족보 줄도 줄 아래에 원어 코드를 한 번만 모아 둡니다 */
+    const codeMode = ctx.strongMode === 'code';
     if (!fs || fs.length < 2) {
-      return '<span class="gen-l' + lv + '">' +
-        renderStream([{ n: line.n, t: line.t }], ctx, { headless: true }) + '</span>';
+      ctx.strongBag = [];
+      const b0 = renderStream([{ n: line.n, t: line.t }], ctx, { headless: true, noStrong: true });
+      const su0 = codeMode ? strongUnderHtml(ctx.strongBag, line.n) : '';
+      return '<span class="gen-l' + lv + '">' + b0 + su0 + '</span>';
     }
     const vars = line.lay === 'a'
       ? ' style="--w1:' + line.w1 + 'em;--w2:' + line.w2 + 'em"'
       : (line.lay === 'l' || line.lay === 'p' || line.lay === 'e'
         ? ' style="--w1:' + line.w1 + 'em"' : '');
     let body = '';
+    ctx.strongBag = [];
     for (let i = 0; i < fs.length; i++) {
       if (i) body += ' ';
       body += '<span class="gf gf-' + fs[i].r + '">' +
-        renderStream([{ n: line.n, t: fs[i].t }], ctx, { headless: true, noVn: i > 0 }) +
+        renderStream([{ n: line.n, t: fs[i].t }], ctx, { headless: true, noVn: i > 0, noStrong: true }) +
         '</span>';
     }
-    return '<span class="gen-l' + lv + '" data-lay="' + line.lay + '"' + vars + '>' + body + '</span>';
+    const su = codeMode ? strongUnderHtml(ctx.strongBag, line.n) : '';
+    return '<span class="gen-l' + lv + '" data-lay="' + line.lay + '"' + vars + '>' + body + su + '</span>';
   }
 
   /* 한 묶음(세대·가문·한 절) = 얼룩말 줄무늬 한 칸 */
@@ -7456,6 +7581,7 @@
   global.FLRender = { renderChapter, makeCtx, renderStream, renderPoemVerses, RAIL_COLORS,
     xrefChapterHtml, xrefVerseHtml, XR_LEVEL, wrapStrong, ST_TOKEN, autoRuns,
     notesOf, noteList, noteBadge, eraHtml, eraListFor,
+    stdFnMapOf, stdFnBadge, isKoreanBook, collectNotes, setNotes, strongUnderHtml,
     hasQuotes, bookQuoteProfile, speakerKind, updateSpeaker, speakerCls,
     genealogyRuns, genHtml, genUnits, verseText, boxBody };
 })(window);

@@ -48,6 +48,7 @@
     installEvent: null,
     xref: null,         // {book:'66', chapters:{'1':[...]}, ...} 구약 연결 주석
     xrefCh: null,       // 지금 장의 주석 항목
+    auxBooks: {},       // 불러온 개역난외주 번역본의 책 (noteKey → book) — v1.12.36
     strongOk: false     // 관주·원어팩을 쓸 수 있는가 (FLStrong 이 알려 줁니다)
   };
 
@@ -261,6 +262,59 @@
     return b;
   }
   function getBook(id) { return getBookFor(S.trId, id); }
+
+  /* ---------------- 공통 각주 자료 (v1.12.36) ----------------
+     · 내장 표준새번역(data/books)의 fn·⟦n⟧ 표를 절별로 모아, 다른 한글 번역본을
+       읽을 때도 절 번호 옆 「각주」 배지와 시트로 보여 줍니다.
+     · 사용자가 이미 불러온 개역난외주 번역본의 난외주도 같은 절에 이어 보여 줍니다.
+     · 표준새번역 자체를 볼 때는 본문 안 a·b·c 칩이 그대로 동작하므로
+       공통 각주 배지를 넘기지 않습니다(중복 배지 금지). */
+  let STD_FN = { key: '', data: null };
+  async function loadStdFn(bookId, chap) {
+    const key = bookId + '|' + chap;
+    if (STD_FN.key === key) return STD_FN.data;
+    if (S.builtinHasText === false || !window.FLRender || !FLRender.stdFnMapOf) return null;
+    let bb = null;
+    try { bb = await getBookFor(BUILTIN, bookId); } catch (e) { bb = null; }
+    const bch = bb && bb.ch && bb.ch[chap - 1];
+    const map = bch ? FLRender.stdFnMapOf(bch) : null;
+    const data = map ? { bookId: bookId, chap: chap, book: bb, fn: bch.fn || [], map: map } : null;
+    STD_FN = { key: key, data: data };
+    return data;
+  }
+  function auxNoteTrs() {
+    return (S.trList || []).filter(t => t && !t.builtin && t.id !== BUILTIN && /난외주/.test(t.name || ''));
+  }
+  async function loadAuxNotes(bookId, chap, skipTid) {
+    const cands = auxNoteTrs();
+    if (!cands.length || !window.FLRender) return null;
+    const out = [];
+    for (const t of cands) {
+      if (t.id === skipTid) continue;
+      let b = null;
+      try { b = await getBookFor(t.id, bookId); } catch (e) { b = null; }
+      const chObj = b && b.ch && b.ch[chap - 1];
+      if (!chObj) continue;
+      const map = FLRender.collectNotes(chObj);
+      if (!map || !Object.keys(map).length) continue;
+      const key = noteKeyOf(t.id, bookId, chap);
+      FLRender.setNotes(key, map);
+      S.auxBooks[key] = b;
+      out.push({ tid: t.id, label: t.name || '난외주', map: map });
+    }
+    return out.length ? out : null;
+  }
+  async function commonOpts(trId, bookId, chap, book) {
+    const ko = trId === BUILTIN || (window.FLRender && FLRender.isKoreanBook(book));
+    if (!ko || !window.FLRender) return { stdFnMap: null, auxNotes: null };
+    let stdFnMap = null;
+    if (trId !== BUILTIN) {
+      const info = await loadStdFn(bookId, chap);
+      if (info && info.map) stdFnMap = info.map;
+    }
+    const auxNotes = await loadAuxNotes(bookId, chap, trId);
+    return { stdFnMap: stdFnMap, auxNotes: auxNotes };
+  }
 
   function bookMeta(id) {
     return (S.index.books || []).find(b => b.id === id);
@@ -508,7 +562,7 @@
   }
 
   /* 한 칸의 본문 — 그 번역본의 책으로 그리고, 난외주는 번역본별로 따로 보관합니다 */
-  function colBodyHtml(trId, book, chap, xrItems, chron, tpBanners) {
+  function colBodyHtml(trId, book, chap, xrItems, chron, tpBanners, common) {
     if (!book) return '<div class="empty">이 번역본에는 이 책이 없습니다</div>';
     const chObj = book.ch && book.ch[chap - 1];
     if (!chObj) return '<div class="empty">이 번역본에는 ' + chap + '장이 없습니다</div>';
@@ -519,7 +573,9 @@
       torahBanners: S.opts.tp ? tpBanners : null,
       strongMode: strongMode(),
       chronology: chron,
-      noteKey: noteKeyOf(trId, book.id, chap)
+      noteKey: noteKeyOf(trId, book.id, chap),
+      stdFnMap: (common && common.stdFnMap) || null,
+      auxNotes: (common && common.auxNotes) || null
     });
   }
 
@@ -536,11 +592,12 @@
           esc(trName(trId) || '') + ' 칸 닫기">✕</button>');
   }
 
-  function renderCompare(mainBook, books, xrItems, chron, tpBanners) {
+  function renderCompare(mainBook, books, xrItems, chron, tpBanners, common) {
     const ids = cmpIds();
     S.cmpBooks = books;
     const cols = ids.map((trId, i) => {
-      let body = colBodyHtml(trId, books[trId], S.chap, xrItems, chron, tpBanners);
+      let body = colBodyHtml(trId, books[trId], S.chap, xrItems, chron, tpBanners,
+        common && common[trId]);
       // 1번 칸만 #v1·#xrChap 같은 앵커 id 를 갖고, 2·3번 칸은 id 를 거둠니다
       if (i > 0) body = body.replace(/(\s)id="/g, '$1data-oldid="');
       return '<section class="cmp-col" data-cmp-tr="' + esc(trId) + '" data-ci="' + i + '">' +
@@ -552,7 +609,9 @@
       chapterHeadHtml(mainBook || S.book, S.chap, secCountOf(mainBook || S.book, S.chap), xrItems, ids.length) +
       '<div class="cmp-grid cols-' + ids.length + '">' + cols + '</div>';
     document.body.classList.add('cmp-on');
-    stampIdsIn($('#chapter'));
+    /* v1.12.36 — 절 번호 id(#vN)는 1번 칸에만 답니다. 전에는 모든 칸에 같은 id 를
+       붙여 비교 중 #v1 이 겹쳤습니다 (PC 판처럼 1번 칸만 id 를 갖게). */
+    stampIdsIn($('#chapter .cmp-col[data-ci="0"] .cmp-body') || $('#chapter'));
     if (window.FLKings) $$('#chapter .cmp-col').forEach(col =>
       FLKings.decorate(col.querySelector('.cmp-body') || col, S.bookId, S.chap));
     fitCmpBody();
@@ -820,6 +879,7 @@
     if (Number(bk) <= 5 && window.FLTorah) {
       try { await FLTorah.load(); tp = FLTorah.bannersFor(bk, ch); } catch (e) { tp = null; }
     }
+    const common = await commonOpts(S.trId, bk, ch, book);
     let inner = FLRender.renderChapter(book, book.ch[ch - 1], {
       mode: S.opts.mode,
       xref: S.opts.xref ? xrItems : null,
@@ -827,7 +887,9 @@
       torahBanners: S.opts.tp ? tp : null,
       strongMode: strongMode(),
       chronology: chron || S.chron,
-      noteKey: noteKeyOf(S.trId, bk, ch)
+      noteKey: noteKeyOf(S.trId, bk, ch),
+      stdFnMap: common.stdFnMap,
+      auxNotes: common.auxNotes
     });
     if (xrItems) {
       inner += FLRender.xrefChapterHtml(xrItems)
@@ -1138,10 +1200,23 @@
         if (id === S.trId) { books[id] = book; return; }
         try { books[id] = await getBookFor(id, bookId); } catch (e) { books[id] = null; }
       }));
-      renderCompare(book, books, xrItems, chron, tpBanners);
+      /* v1.12.36 — 칸마다 공통 각주(표준새번역 각주 · 불러온 개역난외주) 자료를 붙입니다 */
+      const stdInfo = (window.FLRender && ids.some(id => id !== BUILTIN)) ? await loadStdFn(bookId, chap) : null;
+      const auxAll = (window.FLRender && auxNoteTrs().length) ? await loadAuxNotes(bookId, chap, null) : null;
+      const common = {};
+      for (const id of ids) {
+        const bk = books[id];
+        const ko = id === BUILTIN || (window.FLRender && FLRender.isKoreanBook(bk));
+        common[id] = {
+          stdFnMap: (ko && id !== BUILTIN && stdInfo && stdInfo.map) ? stdInfo.map : null,
+          auxNotes: (ko && auxAll) ? auxAll.filter(a => a.tid !== id) : null
+        };
+      }
+      renderCompare(book, books, xrItems, chron, tpBanners, common);
     } else {
       S.cmpBooks = null;
       document.body.classList.remove('cmp-on');
+      const common = await commonOpts(S.trId, bookId, chap, book);
       const body = chObj
         ? FLRender.renderChapter(book, chObj, {
             mode: S.opts.mode,
@@ -1150,7 +1225,9 @@
             torahBanners: S.opts.tp ? tpBanners : null,
             strongMode: strongMode(),
             chronology: chron,
-            noteKey: noteKeyOf(S.trId, bookId, chap)
+            noteKey: noteKeyOf(S.trId, bookId, chap),
+            stdFnMap: common.stdFnMap,
+            auxNotes: common.auxNotes
           })
         : '<p class="empty">본문이 없습니다</p>';
       $('#chapter').innerHTML =
@@ -1323,13 +1400,18 @@
   function openNotes(vn, ni, trId) {
     const bid = S.bookId, ch = S.chap;
     const tid = trId || S.trId;
-    const book = colBook(tid) || S.book;
+    const key = noteKeyOf(tid, bid, ch);
+    /* v1.12.36 — 불러온 개역난외주 번역본의 난외주는 그 번역본 책의 본문을 보여 줍니다 */
+    const book = (S.auxBooks && S.auxBooks[key]) || colBook(tid) || S.book;
     const list = (window.FLRender && FLRender.notesOf)
-      ? FLRender.notesOf(bid, ch, vn, noteKeyOf(tid, bid, ch)) : [];
+      ? FLRender.notesOf(bid, ch, vn, key) : [];
     if (!list.length) { toast('이 절에는 난외주가 없습니다'); return; }
-    $('#noteSub').textContent = (book ? book.name : '') + ' ' + ch + ':' + vn + ' · 난외주 ' + list.length + '개';
+    const srcName = trName(tid) || '';
+    $('#noteTitle').textContent = '난외주';
+    $('#noteSub').textContent = (book ? book.name : '') + ' ' + ch + ':' + vn + ' · 난외주 ' + list.length +
+      '개' + (srcName ? ' · ' + srcName : '');
     let html = '<p class="note-hint">난외주 · 설명 안의 성경 구절을 누르면 그 자리로 갑니다</p>' +
-      '<div class="vs-self"><span class="vs-tag">이 절 · ' + esc(trName(tid) || '') + '</span>' +
+      '<div class="vs-self"><span class="vs-tag">출처 · ' + esc(srcName) + '</span>' +
       '<div class="vs-txt">' + esc(verseTextIn(book, ch, vn)) + '</div></div>' +
       '<div class="notelist">' + list.map(n => noteItemHtml(n, n.i === ni)).join('') + '</div>';
     $('#noteBody').innerHTML = html;
@@ -1338,12 +1420,37 @@
     if (hit && hit.scrollIntoView) hit.scrollIntoView({ block: 'center' });
   }
 
+  /* ---------------- 공통 각주 시트 (v1.12.36) --------------
+     다른 한글 번역본의 절 번호 옆 「각주」 배지를 누르면, 같은 책·장·절 위치의
+     내장 표준새번역 각주 내용과 출처 라벨(표준새번역 각주)을 보여 줍니다. */
+  function fnItemRowHtml(f) {
+    return '<article class="note-item"><div class="note-row">' +
+      '<span class="note-mark">' + esc(f.letter || '') + '</span>' +
+      '<span class="note-gl">' + esc(f.text || '') + '</span></div></article>';
+  }
+  function openStdFn(vn) {
+    const info = STD_FN && STD_FN.data;
+    const list = (info && info.map && info.map[Number(vn)]) || [];
+    if (!list.length) { toast('이 절에는 표준새번역 각주가 없습니다'); return; }
+    const bk = info.book || {};
+    const vtext = verseTextIn(info.book, info.chap, Number(vn));
+    $('#noteTitle').textContent = '각주';
+    $('#noteSub').textContent = (bk.name || '') + ' ' + info.chap + ':' + vn + ' · 표준새번역 각주 ' + list.length + '개';
+    $('#noteBody').innerHTML =
+      '<p class="note-hint">표준새번역 각주 · 같은 절 위치의 각주를 다른 번역본을 읽을 때도 보여 줍니다</p>' +
+      '<div class="vs-self"><span class="vs-tag">출처 · 표준새번역 각주</span>' +
+      '<div class="vs-txt">' + esc(vtext) + '</div></div>' +
+      '<div class="notelist">' + list.map(fnItemRowHtml).join('') + '</div>';
+    openSheet('sheet-note');
+  }
+
   /* ---------------- 절 정보 시트 (관주 · 원전분해 · 원어) --------------
      · 절 번호(sup.vn · 시의 여백 번호)를 누르면 열립니다.
      · 관주는 지금 읽는 번역본 본문으로 보여 주고, 그 절이 없을 때만
        관주 원문(개역개정)을 흐리게 보여 줍니다.
      · 요한계시록의 구약 연결 주석은 따로 탭으로 나란히 둡니다. */
-  const VS = { vn: 0, tab: 'xr', refs: null, rows: null, xrc: null, tx: null, limit: 15, tr: null };
+  const VS = { vn: 0, tab: 'xr', refs: null, rows: null, xrc: null, tx: null, limit: 15, tr: null,
+    fns: null, stdText: '', auxNotes: null };
 
   function verseTextIn(book, ch, vn) {
     if (!book || !book.ch) return '';
@@ -1378,14 +1485,26 @@
     const ok = window.FLStrong && FLStrong.state().ok;
     const notes = (window.FLRender && FLRender.notesOf)
       ? FLRender.notesOf(bid, ch, vn, noteKeyOf(tid, bid, ch)) : [];
+    /* v1.12.36 — 공통 각주(표준새번역 각주)와 불러온 개역난외주 난외주를 함께 봅니다 */
+    const fnInfo = (window.FLRender && window.FLRender.stdFnMapOf) ? await loadStdFn(bid, ch) : null;
+    const fns = (fnInfo && fnInfo.map && fnInfo.map[vn]) || [];
+    const stdText = fns.length ? verseTextIn(fnInfo.book, ch, vn) : '';
+    const auxAll = (window.FLRender && window.FLRender.collectNotes) ? await loadAuxNotes(bid, ch, tid) : null;
+    const auxList = [];
+    for (const a of (auxAll || [])) {
+      const l = a.map && a.map[vn];
+      if (l && l.length) auxList.push({ tid: a.tid, label: a.label, list: l });
+    }
     const dictOn = !!DICT.admin;
-    if (!ok && !notes.length && !dictOn) {
+    if (!ok && !notes.length && !auxList.length && !fns.length && !dictOn) {
       toast('설정 → 관주·원어팩을 불러오면 절 번호로 관주와 원어를 볼 수 있습니다');
       return;
     }
-    // 팩이 있으면 늘 보던 관주부터, 없으면 난외주부터 엽니다 (관리자 모드는 단어 색부터)
-    VS.vn = vn; VS.tab = ok ? 'xr' : (notes.length ? 'note' : 'dict'); VS.limit = 15;
+    // 팩이 있으면 늘 보던 관주부터, 없으면 각주·난외주부터 엽니다 (관리자 모드는 단어 색부터)
+    VS.vn = vn; VS.tab = ok ? 'xr' : (fns.length ? 'fn' : ((notes.length || auxList.length) ? 'note' : 'dict'));
+    VS.limit = 15;
     VS.refs = null; VS.rows = null; VS.xrc = null;
+    VS.fns = fns; VS.stdText = stdText; VS.auxNotes = auxList;
     DICT.sel = '';
     VS.tr = tid;
     $('#verseTitle').textContent = (b ? b.name : '') + ' ' + ch + ':' + vn;
@@ -1412,13 +1531,15 @@
       w: VS.rows ? VS.rows.length : 0,
       lex: verseCodes().length,
       xrc: VS.xrc.length,
-      note: notes.length
+      fn: fns.length,
+      note: notes.length + auxList.reduce((a, x) => a + x.list.length, 0)
     };
-    const LABEL = { xr: '관주', w: '원전분해', lex: '원어', xrc: '구약 연결', note: '난외주', dict: '단어 색' };
+    const LABEL = { xr: '관주', w: '원전분해', lex: '원어', xrc: '구약 연결', fn: '각주', note: '난외주', dict: '단어 색' };
     $$('#verseTabs button').forEach(btn => {
       const k = btn.dataset.vtab;
       btn.hidden = (k === 'xrc' && !counts.xrc) || (k === 'note' && !counts.note) ||
-        (k === 'dict' && !dictOn) || (!ok && k !== 'note' && k !== 'dict');
+        (k === 'fn' && !counts.fn) || (k === 'dict' && !dictOn) ||
+        (!ok && k !== 'note' && k !== 'fn' && k !== 'dict');
       btn.textContent = LABEL[k] + (counts[k] ? ' ' + counts[k] : '');
       btn.classList.toggle('on', k === VS.tab);
       btn.onclick = () => { VS.tab = k; renderVerseTab(); };
@@ -1431,6 +1552,7 @@
     if (!body) return;
     $$('#verseTabs button').forEach(b => b.classList.toggle('on', b.dataset.vtab === VS.tab));
     if (VS.tab === 'note') return renderVerseNote(body);
+    if (VS.tab === 'fn') return renderVerseFn(body);
     if (VS.tab === 'xr') return renderVerseXr(body);
     if (VS.tab === 'w') return renderVerseWords(body);
     if (VS.tab === 'lex') return renderVerseLex(body);
@@ -1438,12 +1560,31 @@
     if (VS.tab === 'dict') return renderVerseDict(body);
   }
 
+  function renderVerseFn(body) {
+    const fns = VS.fns || [];
+    if (!fns.length) { body.innerHTML = '<div class="empty">이 절에는 표준새번역 각주가 없습니다</div>'; return; }
+    body.innerHTML = '<p class="note-hint">표준새번역 각주 · 같은 절 위치의 각주를 다른 번역본을 읽을 때도 보여 줍니다</p>' +
+      (VS.stdText ? '<div class="vs-self"><span class="vs-tag">출처 · 표준새번역 각주</span>' +
+        '<div class="vs-txt">' + esc(VS.stdText) + '</div></div>' : '') +
+      '<div class="notelist">' + fns.map(fnItemRowHtml).join('') + '</div>';
+  }
+
   function renderVerseNote(body) {
+    const tid = VS.tr || S.trId;
     const list = (window.FLRender && FLRender.notesOf)
-      ? FLRender.notesOf(S.bookId, S.chap, VS.vn, noteKeyOf(VS.tr || S.trId, S.bookId, S.chap)) : [];
-    if (!list.length) { body.innerHTML = '<div class="empty">이 절에는 난외주가 없습니다</div>'; return; }
-    body.innerHTML = '<p class="note-hint">난외주 · 설명 안의 성경 구절을 누르면 그 자리로 갑니다</p>' +
-      '<div class="notelist">' + list.map(n => noteItemHtml(n, false)).join('') + '</div>';
+      ? FLRender.notesOf(S.bookId, S.chap, VS.vn, noteKeyOf(tid, S.bookId, S.chap)) : [];
+    const aux = VS.auxNotes || [];
+    if (!list.length && !aux.length) { body.innerHTML = '<div class="empty">이 절에는 난외주가 없습니다</div>'; return; }
+    let html = '<p class="note-hint">난외주 · 설명 안의 성경 구절을 누르면 그 자리로 갑니다</p>';
+    if (list.length) {
+      html += '<p class="note-src">출처 · ' + esc(trName(tid) || '') + '</p>' +
+        '<div class="notelist">' + list.map(n => noteItemHtml(n, false)).join('') + '</div>';
+    }
+    for (const a of aux) {
+      html += '<p class="note-src">출처 · ' + esc(a.label) + '</p>' +
+        '<div class="notelist">' + a.list.map(n => noteItemHtml(n, false)).join('') + '</div>';
+    }
+    body.innerHTML = html;
   }
 
   async function renderVerseXr(body) {
@@ -5678,7 +5819,7 @@
     $$('#seg-strong button').forEach(b => b.onclick = () => {
       S.opts.strong = b.dataset.v; saveSettings(); applyOptions();
       toast({ dot: '원어가 있는 낱말에 은은한 점선을 그립니다 — 누르면 원어 카드',
-        code: '낱말 뒤에 작은 원어 코드(H7225)를 답니다',
+        code: '본문 아래 줄에 원어 코드(H7225)를 보여 줍니다 — 코드를 누르면 원어 카드',
         hide: '표시 없이 깨끗한 본문 — 낱말을 누르면 원어 카드' }[b.dataset.v]);
       if (S.book) go(S.bookId, S.chap, { keepScroll: true });
     });
@@ -5738,13 +5879,19 @@
         e.preventDefault();
         const col = nb.closest('.cmp-col');
         openNotes(Number(nb.dataset.note) || 0, nb.dataset.ni == null ? -1 : Number(nb.dataset.ni),
-          col ? col.dataset.cmpTr : S.trId);
+          nb.dataset.ntr || (col ? col.dataset.cmpTr : S.trId));
         return;
       }
-      const ws = e.target.closest('.wst[data-strong]');
+      const xf = e.target.closest('.xf[data-sfn]');
+      if (xf) {
+        e.preventDefault();
+        openStdFn(Number(xf.dataset.sfn));
+        return;
+      }
+      const ws = e.target.closest('.wst[data-strong], .sc[data-strong]');
       if (ws) {
         e.preventDefault();
-        openWordCard(ws.dataset.strong, (ws.textContent || '').trim(), +ws.dataset.v || 0);
+        openWordCard(ws.dataset.strong, (ws.dataset.word || ws.textContent || '').trim(), +ws.dataset.v || 0);
         return;
       }
       const tp = e.target.closest('[data-tp]');
