@@ -1,6 +1,6 @@
 /* 레마 바이블 — Service Worker
    셸은 즉시, 본문 66권은 설치 후 백그라운드로 캐시합니다. */
-const VERSION = 'fl-v1.12.37';
+const VERSION = 'fl-v1.12.38';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 /* 웹글꼴(Noto Serif KR · Pretendard)은 판이 바뀜다고 다시 받지 않도록 별도 이름으로 둡니다 */
@@ -39,6 +39,9 @@ const SHELL_FILES = [
   'assets/js/print.js',
   'assets/js/strong.js',
   'assets/js/appendix.js',
+  'assets/js/voice.js',         // v1.12.38 소리 내어 읽기 음성 매칭 엔진
+  'assets/js/reading.js',       // v1.12.38 성경읽기표 (66권 1,189장 · fl.reading.v1)
+  'assets/js/narrate.js',       // v1.12.38 소리 내어 읽기 오버레이
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
   'assets/icons/favicon.svg',

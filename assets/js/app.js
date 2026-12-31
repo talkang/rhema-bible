@@ -558,6 +558,9 @@
         (cmpN > 1 ? '<button type="button" class="cmp-one" data-cmp-one="1">1단 보기</button>' : '') +
       '</div>' +
       (cmpN > 1 ? '<p class="cmp-hint">절 번호를 누르면 칸이 함께 맞춰지고, 같은 절 번호를 두 번 누르면 그 절의 관주·원어가 열립니다</p>' : '') +
+      /* v1.12.38 — 이 장을 소리 내어 읽기(낭독) — 장 제목 줄 오른쪽 위 */
+      '<button type="button" class="ch-voice" data-narrate="' + esc(book.id) + ':' + chap + '" aria-label="' +
+        esc(book.name + ' ' + chap + '장 소리 내어 읽기') + '">낭독</button>' +
     '</div>';
   }
 
@@ -905,6 +908,8 @@
       '<span class="cs-bk">' + esc(book.name) + '</span>' +
       '<span class="cs-n">' + ch + '</span>' +
       (en ? '<span class="cs-en">' + esc(en) + '</span>' : '') +
+      '<button type="button" class="cs-voice" data-narrate="' + esc(bk) + ':' + ch + '" aria-label="' +
+        esc(book.name + ' ' + ch + '장 소리 내어 읽기') + '">낭독</button>' +
       '</div>' + inner;
     $$('sup.vn, .po .gutter', el).forEach(v => {
       const m = (v.textContent || '').match(/^\s*(\d+)/);
@@ -3806,6 +3811,8 @@
   function overlayOn() {
     const apx = document.getElementById('apx');
     if (apx && apx.classList.contains('on')) return true;
+    const narr = document.getElementById('flnarrate');
+    if (narr && narr.classList.contains('on')) return true;
     const pm = document.getElementById('fl-modal');
     if (pm && pm.classList.contains('on')) return true;
     return false;
@@ -5700,6 +5707,64 @@
     updateTrUI();
     renderSearchScope();        // 검색 범위 버튼 (v1.12.4)
 
+    /* ---------------- v1.12.38 — 성경읽기표 · 소리 내어 읽기 연결 ---------------- */
+    const narClean = (s) => String(s == null ? '' : s).replace(/⟦[^⟧]*⟧/g, '').replace(/\s+/g, ' ').trim();
+    if (window.FLReading) FLReading.configure({
+      books: () => (S.index && S.index.books) || [],
+      openSheet: (id) => openSheet(id),
+      close: () => closeSheets(),
+      openChapter: (bk, ch) => closeSheetsThen(() => { go(bk, ch, { y: 0 }); }),
+      narrateCurrent: () => { if (window.FLNarrate) FLNarrate.open(S.bookId, S.chap); },
+      trName: () => trName(S.trId) || '표준새번역',
+      toast: (m) => toast(m)
+    });
+    if (window.FLNarrate) FLNarrate.configure({
+      /* 지금 번역본의 한 장 — 절마다 { n, text }, 소제목은 { h } */
+      getChapter: async (bk, ch) => {
+        let book = null;
+        try { book = await getBookFor(S.trId, bk); } catch (e) { book = null; }
+        const meta = bookMeta(bk) || {};
+        const name = (book && book.name) || meta.name || '';
+        const chObj = book && book.ch && book.ch[ch - 1];
+        if (!chObj) return { name: name, verses: [], why: book ? ('이 번역본에는 ' + ch + '장이 없습니다') : '이 번역본에는 이 책의 본문이 없어요' };
+        const verses = [];
+        for (const blk of (chObj.b || [])) {
+          if (blk.k === 'h' && blk.t) {
+            const h = narClean(blk.t);
+            if (h) verses.push({ h: h });
+            continue;
+          }
+          for (const v of (blk.vs || [])) {
+            const raw = typeof v.t === 'string' ? v.t : (Array.isArray(v.l) ? v.l.join(' ') : '');
+            const tx = narClean(raw);
+            if (tx) verses.push({ n: v.n, text: tx });
+          }
+        }
+        return { name: name, verses: verses };
+      },
+      trName: () => trName(S.trId) || '표준새번역',
+      navOf: (bk, ch) => {
+        const list = (S.index && S.index.books) || [];
+        const out = { prev: null, next: null, cur: null };
+        const i = list.findIndex(b => b.id === bk);
+        if (i < 0) return out;
+        const b = list[i];
+        out.cur = { name: b.name, nc: b.nc };
+        if (ch > 1) out.prev = { bk: bk, ch: ch - 1, name: b.name };
+        else if (i > 0) { const p = list[i - 1]; out.prev = { bk: p.id, ch: p.nc, name: p.name }; }
+        if (ch < b.nc) out.next = { bk: bk, ch: ch + 1, name: b.name };
+        else if (i < list.length - 1) { const n = list[i + 1]; out.next = { bk: n.id, ch: 1, name: n.name }; }
+        return out;
+      },
+      onGoto: (bk, ch) => { try { go(bk, ch, { y: 0 }); } catch (e) {} },
+      onComplete: (bk, ch, via) => {
+        if (window.FLReading) FLReading.markDone(bk, ch, via || 'voice');
+        const meta = bookMeta(bk) || {};
+        return { label: (meta.name || '') + ' ' + ch + '장' };
+      },
+      toast: (m) => toast(m)
+    });
+
     let pos = null;
     try { pos = JSON.parse(localStorage.getItem(LS_POS) || 'null'); } catch (e) {}
     if (S.index && S.index.books && S.index.books.length) {
@@ -5755,6 +5820,19 @@
       if (on) { hideTorahPanel(); return; }
       showAppendixPanel();
     };
+    /* v1.12.38 — 「읽기표」: 66권 · 1,189장 성경읽기표 시트를 엽니다 */
+    if ($('#menu-reading')) $('#menu-reading').onclick = () => {
+      qfHardReset();
+      if (window.FLReading) FLReading.open();
+    };
+    /* v1.12.38 — 본문 장 제목·이어 읽기 구분 옆 「낭독」 → 소리 내어 읽기 오버레이 */
+    document.addEventListener('click', e => {
+      const nb = e.target && e.target.closest ? e.target.closest('[data-narrate]') : null;
+      if (!nb) return;
+      e.preventDefault(); e.stopPropagation();
+      const p = String(nb.getAttribute('data-narrate') || '').split(':');
+      if (p.length === 2 && window.FLNarrate) FLNarrate.open(p[0], +p[1]);
+    });
     /* 상단 책 제목 → 책·장·절 3단 / 장 번호 → 장·절 2단 (v1.11.37) */
     $('#btn-book').onclick = openBookSheet;
     $('#btn-chap').onclick = openChapSheet;
@@ -6156,6 +6234,9 @@
       }
       const apx = document.getElementById('apx');
       if (apx && apx.classList.contains('on')) return;               // 부록·찬송가 화면이 맡습니다
+      /* v1.12.38 — 소리 내어 읽기 오버레이(#flnarrate)도 그 화면의 popstate 가 닫습니다 */
+      const narrOv = document.getElementById('flnarrate');
+      if (narrOv && narrOv.classList.contains('on')) return;
       const pm = document.getElementById('fl-modal');
       if (pm && pm.classList.contains('on')) {                       // 출력/PDF 모달은 먼저 닫습니다
         ensureRootGuard();
@@ -6205,6 +6286,7 @@
         return;
       }
       if (exitConfirmOn()) return;         // 종료 확인이 떠 있으면 좌우 키로 장을 넘기지 않습니다
+      if (overlayOn()) return;             // v1.12.38 — 낭독·부록 화면이 떠 있으면 좌우 키로 장을 넘기지 않습니다
       if (e.key === 'ArrowRight') nextChapter(1);
       if (e.key === 'ArrowLeft') nextChapter(-1);
     });
@@ -6343,7 +6425,10 @@
       setGroup: (k) => { searchScope.grp = k; searchScope.lv = 'group'; afterScopePick(); },
       setBook: (id) => { searchScope.book = id; searchScope.lv = 'book'; afterScopePick(); },
       run: runSearch
-    }
+    },
+    /* v1.12.38 — 성경읽기표 · 소리 내어 읽기 (검증용) */
+    reading: window.FLReading || null,
+    narrate: window.FLNarrate || null
   };
 
   /* 처음 화면(스플래시) — 레마 노트와 같습니다 (v1.12.25): 최소 1.6초 머문 뒤 부드럽게 걷고,
