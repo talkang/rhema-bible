@@ -169,6 +169,31 @@ window.FLNarrate = (() => {
     document.addEventListener('keydown', e => {
       if (isOpen && e.key === 'Escape') { e.preventDefault(); close(); }
     });
+    /* v1.12.40 — 낭독 화면에서도 두 손가락 핀치로 글자 크기만 바꿉니다(화면은 늘어나지 않음).
+       브라우저 기본 확대는 app.js 의 두 손가락 가드가 문서 전체에서 막습니다. */
+    let nDist0 = 0, nIdx0 = 1;
+    const nStart = t => {
+      nDist0 = Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+      nIdx0 = fsIdx;
+    };
+    el.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) { e.preventDefault(); nStart(e.touches); }
+    }, { passive: false });
+    el.addEventListener('touchmove', e => {
+      if (e.touches.length !== 2 || !nDist0) return;
+      e.preventDefault();
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      const next = Math.max(0, Math.min(FS.length - 1, Math.round(nIdx0 + Math.log2(d / nDist0) * 2)));
+      if (next !== fsIdx) {
+        fsIdx = next;
+        try { localStorage.setItem(LS_FS, String(fsIdx)); } catch (err) {}
+        applyFs();
+        if (cfg.toast) cfg.toast('글자 크기 ' + FS[fsIdx]);
+      }
+    }, { passive: false });
+    const nEnd = e => { if (!e.touches || e.touches.length === 0) nDist0 = 0; };
+    el.addEventListener('touchend', nEnd, { passive: true });
+    el.addEventListener('touchcancel', nEnd, { passive: true });
     bound = true;
   }
 

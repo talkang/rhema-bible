@@ -6152,11 +6152,15 @@
     window.addEventListener('resize', foldOnResize, { passive: true });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', foldOnResize, { passive: true });
 
-    /* ---------- 본문 두 손가락 핀치 — 화면 확대 없이 글자 크기만 (v1.10.18) ----------
+    /* ---------- 본문 두 손가락 핀치 — 화면 확대 없이 글자 크기만 (v1.10.18 · v1.12.40 보강) ----------
        · 벌리면 커지고, 오므리면 설정에 지정한 기본 크기까지만 돌아옵니다 (그 아래로는 내려가지 않음)
        · #reader 의 touch-action:pan-y 가 브라우저 기본 핀치 줌을 막고, CSS --fs / --fs-base 만 바꿉니다
-       · 읽는 동안에는 핀치한 크기를 유지하고, 앱을 새로 열거나 설정에서 크기를 바꾸면 기본으로 돌아갑니다 */
-    let pinchDist0 = 0, pinchFs0 = 0, pinchBadgeTimer = 0;
+       · v1.12.40 — user-scalable=no 를 무시하는 브라우저(삼성 인터넷·접근성 '강제 확대')에서도 화면이
+         늘어나지 않도록, 두 손가락 터치는 touchstart(취소 가능) 단계부터 취소하고 touchmove 에서도
+         계속 취소합니다. 손가락 하나가 본문 밖(상단 바·여백)에 닿은 핀치도 문서 전체 가드로 막습니다.
+         악보 확대 등 확대가 필요한 화면(#apx · 출력 모달 #fl-modal)은 이 가드에서 빠집니다.
+       · 읽는 동안에는 핀치한 크기를 유지하고, 앱을 새로 열거나 설정에서 글자 크기를 바꾸면 기본으로 돌아갑니다 */
+    let pinchDist0 = 0, pinchFs0 = 0, pinchBadgeTimer = 0, pinchFitRaf = 0;
     const pinchBadge = document.createElement('div');
     pinchBadge.className = 'fs-badge';
     pinchBadge.setAttribute('aria-live', 'polite');
@@ -6171,7 +6175,13 @@
     }
     function pinchApply(px) {
       S.pinchFs = px;          // 기기 기본 크기(접은 화면 기준)로 기억합니다
-      return applyEffectiveFs();   // 화면에는 그 폭에 맞는 크기로 그립니다
+      const shown = applyEffectiveFs();   // 화면에는 그 폭에 맞는 크기로 그립니다
+      /* 글자가 커진 만큼 비교 칸 높이·가로 위치도 안전하게 — 프레임당 한 번만 맞춥니다 */
+      if (document.body.classList.contains('cmp-on') && !pinchFitRaf) {
+        pinchFitRaf = requestAnimationFrame(() => { pinchFitRaf = 0; fitCmpBody(); });
+      }
+      if (window.scrollX) window.scrollTo(0, window.scrollY);
+      return shown;
     }
     function pinchStart(t) {
       pinchDist0 = Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
@@ -6190,19 +6200,44 @@
       pinchDist0 = 0;
       pinchBadgeShow(effectiveFs(pinchCur()), true);
       fitCmpBody();   // 글자가 커져도 비교 칸 높이를 화면에 맞춥니다
+      if (window.scrollX) window.scrollTo(0, window.scrollY);
     }
+
+    /* 두 손가락 터치 가드 — 문서 전체에서 두 손가락 기본 동작(브라우저 핀치 줌·가로 이동)을 취소합니다.
+       touchstart 를 passive:false 로 두어야 손가락이 처음 닿는 순간 브라우저가 핀치를 시작하지 못합니다.
+       손가락 하나가 본문 밖에 닿은 핀치·세 손가락 핀치까지 막되, 악보 화면(#apx)·출력 모달은 건드리지 않습니다. */
+    const pinchGuardSkip = target => {
+      const el = target && target.nodeType === 1 ? target : (target && target.parentElement);
+      return !!(el && el.closest && el.closest('#apx, #fl-modal'));
+    };
+    window.addEventListener('touchstart', e => {
+      if (e.touches.length >= 2 && !pinchGuardSkip(e.target)) e.preventDefault();
+    }, { capture: true, passive: false });
+    window.addEventListener('touchmove', e => {
+      if (e.touches.length >= 2 && !pinchGuardSkip(e.target)) e.preventDefault();
+    }, { capture: true, passive: false });
+    /* iOS Safari 는 자체 제스처 이벤트(gesturestart·gesturechange)로 확대하므로 그것도 같은 범위에서 막습니다 */
+    window.addEventListener('gesturestart', e => { if (!pinchGuardSkip(e.target)) e.preventDefault(); }, { passive: false });
+    window.addEventListener('gesturechange', e => { if (!pinchGuardSkip(e.target)) e.preventDefault(); }, { passive: false });
 
     // 좌우 스와이프(한 손가락) · 두 손가락 핀치
     let tx = 0, ty = 0;
     let wasPinch = false;   // 핀치가 한 번이라도 시작되면 손을 뗄 때 장 이동을 막습니다
     $('#reader').addEventListener('touchstart', e => {
-      if (e.touches.length === 2) { wasPinch = true; pinchStart(e.touches); return; }
+      if (e.touches.length >= 2) {      // 두 손가락 — 브라우저 확대를 취소하고 글자 크기만 바꿉니다
+        e.preventDefault();
+        wasPinch = true;
+        if (!pinchDist0) pinchStart(e.touches);
+        return;
+      }
       if (wasPinch) return;
       tx = e.touches[0].clientX; ty = e.touches[0].clientY;
-    }, { passive: true });
+    }, { passive: false });
     $('#reader').addEventListener('touchmove', e => {
-      if (!wasPinch || e.touches.length !== 2) return;
+      if (e.touches.length < 2) return;
       e.preventDefault();          // 브라우저 기본 핀치 줌(화면 확대) 차단
+      /* 손가락 하나가 본문 밖에서 시작해 touchstart 를 놓쳤더라도 여기서 핀치를 시작합니다 */
+      if (!wasPinch || !pinchDist0) { wasPinch = true; pinchStart(e.touches); return; }
       pinchMove(e.touches);
     }, { passive: false });
     const pinchEnd = e => {

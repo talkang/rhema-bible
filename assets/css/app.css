@@ -299,7 +299,10 @@ html[data-fw="bold"]{--fw:540;--fw-dq:500;--fw-soft:470;--fw-emph:700;--fw-head:
    — 폴드 접힘·펼침이나 화면 폭이 바뀔 때 브라우저가 글자를 제멋대로 키우지 않도록
    html·body 양쪽에 100% 를 못박아 둡니다. 글자 크기는 앱이 --fs 로만 정합니다. */
 /* v1.11.42 — 한 손가락 터치에서 브라우저 화면 확대·축소(더블탭 줌)와 커서 튐을 막습니다.
-   세로 스크롤(pan-y)은 그대로 두고, 두 손가락 글자 크기 핀치는 app.js 의 touchstart/touchmove 가 맡습니다. */
+   세로 스크롤(pan-y)은 그대로 두고, 두 손가락 글자 크기 핀치는 app.js 의 touchstart/touchmove 가 맡습니다.
+   v1.12.40 — user-scalable=no 를 무시하는 브라우저(삼성 인터넷·접근성 '강제 확대')까지 막도록
+   읽기 영역 전체에 pan-y 를 두고, app.js 의 두 손가락 터치 가드(touchstart·touchmove·gesture)가
+   브라우저 기본 핀치 줌을 취소합니다. 악보 확대 화면(#apx)은 이 가드에서 빠집니다. */
 html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-y}
 html{background:var(--bg-deep)}
 body{
@@ -547,9 +550,9 @@ body.tr-dragging .trpick{pointer-events:none}
 
 /* ---------- 본문 ---------- */
 /* touch-action:pan-y — 한 손가락 세로 스크롤은 그대로 두고, 브라우저 기본 핀치 줌만 막습니다
-   (두 손가락 핀치는 app.js 가 글자 크기로 바꿉니다, v1.10.18) */
+   (두 손가락 핀치는 app.js 가 글자 크기로 바꿉니다, v1.10.18 · 안쪽 읽기 영역에도 함께 둠 v1.12.40) */
 #reader{padding:0 0 96px;touch-action:pan-y}
-#chapter{max-width:660px;margin:0 auto;padding:0 16px}
+#chapter{max-width:660px;margin:0 auto;padding:0 16px;touch-action:pan-y}
 
 .chap-head{position:relative;padding:10px 0 22px;border-bottom:1px solid var(--line-soft);margin-bottom:6px}
 .chap-head .eyebrow{
@@ -660,8 +663,10 @@ body.tr-dragging .trpick{pointer-events:none}
 .gen{margin:.3em 0 1.1em;position:relative;font-size:var(--fs)}
 .gen-p{margin:0 0 .8em}
 .gen-p .v{text-indent:0}
+/* v1.12.40 — 아주 좁은 칸(비교 3칸 · 큰 글씨)에서는 왼쪽 절 번호 여백을 칸 폭에 맞춰 줄입니다.
+   .gen 은 container-type:inline-size 라 100cqw = 족보 상자 폭. 넓은 화면에서는 2.75em 그대로입니다. */
 .gen-u{
-  position:relative;padding:1px 6px 1px 2.75em;border-radius:4px;
+  position:relative;padding:1px 6px 1px min(2.75em, 40cqw);border-radius:4px;
   transition:background .12s;
 }
 .gen-u:nth-child(odd){background:var(--gen-bg)}
@@ -669,19 +674,30 @@ body.tr-dragging .trpick{pointer-events:none}
 .gen-l{display:block;position:relative;font-family:var(--fam);font-size:var(--fs);
   line-height:calc(var(--lh) * .92);font-weight:var(--fw,450);color:var(--ink);
   letter-spacing:-.003em;word-break:keep-all;overflow-wrap:anywhere}
-.gen-l.lv1{padding-left:1.15em}
+.gen-l.lv1{padding-left:min(1.15em, 14cqw)}
 .gen-l sup.vn{
   position:absolute;left:-2.2em;top:.34em;width:1.95em;text-align:right;
   font-size:.56em;line-height:1.25;color:var(--gen-num);
 }
 /* 폰: 한 줄로, 세대/항목 단위 들여쓰기만 */
 @media (min-width:720px){
-  .gen-u{padding-left:3.2em;padding-right:14px}
+  .gen-u{padding-left:min(3.2em, 40cqw);padding-right:14px}
   .gen-l{line-height:calc(var(--lh) * .9)}
-  .gen-l.lv1{padding-left:1.55em}
+  .gen-l.lv1{padding-left:min(1.55em, 14cqw)}
   /* v1.12.18 — 탈님 지시(2026-12-17): 넓은 화면의 족보 박스 폭을 36em → 62em 으로 넓혀
      세대·족장·명단 족보가 한눈에 들어오게 합니다 (창 25장 등). */
   .gen[data-gen="gen"], .gen[data-gen="block"], .gen[data-gen="list"]{max-width:62em}
+}
+/* v1.12.40 — 글씨가 족보 상자보다 지나치게 커진 좁은 칸(비교 3칸에서 최대 글씨 등)에서는
+   왼쪽 여백에 매달던 절 번호를 본문 앞에 인라인으로 놓아 본문 폭을 지킵니다.
+   상자 폭이 글자 크기의 6배 미만일 때만 — 기본 글씨의 비교 칸·한 줄 읽기에서는 그대로입니다. */
+@container (max-width: 6em){
+  .gen-u{padding-left:2px}
+  .gen-l sup.vn{
+    position:static;display:inline-block;width:auto;text-align:left;
+    margin-right:.28em;font-size:.55em;line-height:1.1;vertical-align:.32em;
+  }
+  .gen-l.lv1{padding-left:min(1.15em, 8cqw)}
 }
 
 /* =========================================================
@@ -818,7 +834,7 @@ body.tr-dragging .trpick{pointer-events:none}
   margin:1.9em 0 .7em;padding:0;
   font-family:var(--fam);font-size:1.06em;font-weight:var(--fw-head,600);
   color:var(--text-strong);letter-spacing:.01em;line-height:1.5;
-  word-break:keep-all;
+  word-break:keep-all;overflow-wrap:anywhere;
 }
 /* 소제목은 고딕으로 (읽기 설정 · 기본 켜짐) */
 html[data-headfont="1"] .h1,
@@ -2422,7 +2438,7 @@ sup.vn::after{
 .cmp-btn:active{background:var(--press-2);color:var(--ink)}
 .cmp-btn.one{color:var(--accent);background:var(--accent-bg)}
 .cmp-body{
-  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
   touch-action:pan-y;
   max-height:var(--cmp-h,calc(100dvh - 245px));min-height:180px;
   padding-right:3px;scrollbar-width:thin;
@@ -2430,9 +2446,28 @@ sup.vn::after{
 /* 비교 중에는 페이지 여백을 줄여 칸들이 화면 안에 들어오게 */
 body.cmp-on #reader{padding-bottom:14px}
 /* 비교 칸 — 3줄 수직선은 그대로 두고 들여쓰기만 줄입니다 (v1.12.34 · 3줄 끝 16px 에 맞춤 v1.12.35) */
+/* .cmp-col 은 터치 기반 읽기 영역이므로 핀치 줌 대신 글자 크기 핀치만 받습니다 (v1.12.40) */
+.cmp-grid,.cmp-col,.cmp-head,.cmp-body{touch-action:pan-y}
 .cmp-body .sec{--sec-pad:20px}
 .cmp-body .sec .rail1 span{display:none}   /* 비교 칸에서는 세로 이름표를 뺍니다 (제목이 위에 있습니다) */
 .cmp-body .empty{padding:18px 0}
+
+/* v1.12.40 — 비교 칸에서 글자를 최대까지 키워도 들여쓰기가 칸 폭을 다 먹지 않도록
+   들여쓰기를 칸 폭에 맞춰 줄입니다(3칸 ≈ 28vw · 2칸도 같은 값으로 넉넉히).
+   넓은 칸이나 기본 글씨에서는 em 값이 더 작아 예전 모양 그대로이고,
+   아주 좁은 칸에서만 min() 이 칸 폭 기준으로 낮춰 본문이 들어갈 자리를 남깁니다. */
+#chapter .cmp-grid .cmp-body .dq:not(.inl){margin-left:min(1.1em, 1.7vw);padding-left:min(.85em, 1.4vw)}
+#chapter .cmp-grid .cmp-body .dq2:not(.inl){margin-left:min(1em, 1.5vw);padding-left:min(.7em, 1.2vw)}
+#chapter .cmp-grid .cmp-body .dq3:not(.inl){margin-left:min(2em, 3.4vw);padding-left:min(.6em, 1.2vw)}
+#chapter .cmp-grid .cmp-body .dq.sqbox{margin-left:min(1.1em, 1.7vw);padding-left:min(.85em, 1.4vw)}
+#chapter .cmp-grid .cmp-body .dq.sqbox.inl{margin-left:min(.9em, 1.5vw)}
+#chapter .cmp-grid .cmp-body .po .pq .lines{padding-left:min(.85em, 1.4vw)}
+#chapter .cmp-grid .cmp-body .po .pq .lq2{margin-left:min(.25em, .5vw);padding-left:min(.7em, 1.2vw)}
+#chapter .cmp-grid .cmp-body .po .ln .dq,
+#chapter .cmp-grid .cmp-body .quotebox .dq{margin-left:min(.45em, .8vw)}
+#chapter .cmp-grid .cmp-body .po .ln .dq2{margin-left:min(.3em, .5vw)}
+#chapter .cmp-grid .cmp-body .box .dq{margin-left:min(.45em, .8vw)}
+#chapter .cmp-grid .cmp-body .box .dq2{margin-left:min(.3em, .5vw)}
 /* 넓은 화면 — 칸 사이 여백을 넉넉히 주고, 글자는 기본 크기에서 조금만 줄입니다 */
 @media (min-width:600px){
   #chapter .cmp-grid .cmp-col{padding:0 12px}
@@ -2464,9 +2499,7 @@ body.cmp-on #reader{padding-bottom:14px}
   #chapter .cmp-body .sec .rail1 span{display:none}   /* 세로 글씨 이름표는 좁은 칸에서 뺍니다 */
   #chapter .cmp-body .h1{margin-top:1.1em}
   #chapter .cmp-body .h1:first-child{margin-top:.3em}
-  /* 대화 실 — 좁은 칸에서는 들여쓰기를 줄여 본문 폭을 지킵니다 (v1.11.7) */
-  #chapter .cmp-body .dq:not(.inl){margin-left:.35em;padding-left:.5em}
-  #chapter .cmp-body .dq2:not(.inl){margin-left:.45em;padding-left:.35em}
+  /* 대화 실 — 좁은 칸 들여쓰기는 위 v1.12.40 min() 규칙이 칸 폭에 맞춰 줄입니다 */
   /* 포션 배너 — 한 칸 폭에 맞춰 두 줄로 접히게 */
   #chapter .cmp-body .tp-banner{gap:4px;row-gap:2px;margin:1.1em 0 .55em;padding:6px 7px;border-left-width:2px;border-radius:0 var(--btn-radius) var(--btn-radius) 0}
   #chapter .cmp-body .tp-b-icon{font-size:10px}
@@ -2924,6 +2957,7 @@ body.narr-on{overflow:hidden}
   transform:translateY(14px);opacity:0;pointer-events:none;
   transition:opacity .22s ease, transform .22s ease;
   --nfs:20px;
+  touch-action:pan-y;   /* v1.12.40 — 낭독 화면도 세로 스크롤만, 두 손가락은 글자 크기 */
 }
 .narr.on{transform:none;opacity:1;pointer-events:auto}
 .narr[hidden]{display:none}
@@ -2956,11 +2990,11 @@ body.narr-on{overflow:hidden}
 .narr-fs:active{background:var(--press)}
 .narr-prog{flex:0 0 auto;height:2px;background:var(--line-soft)}
 .narr-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent-dim),var(--accent));transition:width .12s}
-.narr-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.narr-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .narr-passage{
   max-width:760px;margin:0 auto;width:100%;
   padding:18px 18px 44px;
-  font-family:var(--fam);font-size:var(--nfs);line-height:1.95;word-break:keep-all;
+  font-family:var(--fam);font-size:var(--nfs);line-height:1.95;word-break:keep-all;overflow-wrap:anywhere;
 }
 .narr-h{
   font-family:var(--ui);font-size:.56em;letter-spacing:.12em;color:var(--accent-dim);
