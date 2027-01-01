@@ -982,6 +982,8 @@ html[data-headfont="1"] .h3{font-family:var(--fam-gothic)}
 .c-spirit{color:var(--c-spirit)}
 .c-age{color:var(--c-age)}
 .c-dur{color:var(--c-dur)}
+/* v1.12.41 — 「이레 동안」처럼 기간 낱말과 이어지는 단위를 한 줄에 묶는 자리 */
+.c-dur.nw{white-space:nowrap}
 /* 규격·수량 — 명조 본문 그대로 주황색만 (v1.11.20). v1.11.21 부터는 규빗·세겔·마리 같은
    성경 전용 단위를 colorize.js 가 본문에서 자동으로 칠하고, 사전·롱프레스로 정한 자리도 그대로 씁니다. */
 .c-qty{color:var(--c-qty)}
@@ -2459,6 +2461,7 @@ body.cmp-on #reader{padding-bottom:14px}
 #chapter .cmp-grid .cmp-body .dq:not(.inl){margin-left:min(1.1em, 1.7vw);padding-left:min(.85em, 1.4vw)}
 #chapter .cmp-grid .cmp-body .dq2:not(.inl){margin-left:min(1em, 1.5vw);padding-left:min(.7em, 1.2vw)}
 #chapter .cmp-grid .cmp-body .dq3:not(.inl){margin-left:min(2em, 3.4vw);padding-left:min(.6em, 1.2vw)}
+#chapter .cmp-grid .cmp-body .nw{white-space:normal}
 #chapter .cmp-grid .cmp-body .dq.sqbox{margin-left:min(1.1em, 1.7vw);padding-left:min(.85em, 1.4vw)}
 #chapter .cmp-grid .cmp-body .dq.sqbox.inl{margin-left:min(.9em, 1.5vw)}
 #chapter .cmp-grid .cmp-body .po .pq .lines{padding-left:min(.85em, 1.4vw)}
