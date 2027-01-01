@@ -4976,6 +4976,16 @@
     s = s.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
     return s || '내 성경';
   }
+  /* 여러 파일을 한 번에 고를 때의 이름 — 분할 .bdf(korKTV1 … korKTV7)는 끝 번호를 떼어 하나로 (v1.12.39) */
+  function suggestImportName(files) {
+    if (!files || !files.length) return '내 성경';
+    const first = suggestName(files[0].name);
+    if (files.length < 2) return first;
+    const bare = (n) => String(n).replace(/[\s_-]*\d{1,3}$/, '').trim();
+    const base = bare(first);
+    if (base && files.every(f => bare(suggestName(f.name)) === base)) return base;
+    return first;
+  }
 
   /* 저장된 번역본 상태 — { active, order }
      order 는 읽기 설정에서 ▲▼ 로 조정한 목록 순서입니다. active 만 바꿀 때도
@@ -5319,25 +5329,30 @@
     renderBookGrid(tab && tab.testament === 'nt' ? 'nt' : 'ot');
   }
 
-  /* 파일 → 파싱 → 이름 확인 → 저장 */
-  async function pickTxtFile(file) {
-    if (!file) return;
-    toast('본문을 읽는 중…');
+  /* 파일(한 개 또는 여러 개) → 파싱 → 이름 확인 → 저장
+     v1.12.39 — 베들레헴성경 분할 .bdf(korKTV1 … korKTV7)처럼 여러 파일을 고르면
+     파일명 숫자 순으로 각각 풀어(인코딩이 파일마다 달라도) 하나의 번역본으로 합칩니다. */
+  async function pickTxtFiles(list) {
+    const files = (window.FLParse && FLParse.sortFilesByName) ? FLParse.sortFilesByName(list) : Array.prototype.slice.call(list || []);
+    if (!files.length) return;
+    const multi = files.length > 1;
+    toast(multi ? '본문 ' + files.length + '개 파일을 합치는 중…' : '본문을 읽는 중…');
     let parsed = null;
     const t0 = Date.now();
     try {
-      const buf = await file.arrayBuffer();
-      const text = FLParse.decode(buf);
+      const bufs = await Promise.all(files.map(f => f.arrayBuffer()));
+      const text = multi ? FLParse.decodeMany(bufs) : FLParse.decode(bufs[0]);
       await new Promise(r => setTimeout(r, 20));
-      parsed = FLParse.parse(text, { name: suggestName(file.name), meta: S.builtinMeta || {} });
+      parsed = FLParse.parse(text, { name: suggestImportName(files), meta: S.builtinMeta || {} });
     } catch (e) {
       toast('파일을 해석하지 못했습니다');
       return;
     }
     const n = parsed.index.books.length;
-    if (n < 20) { toast('성경 TXT 형식이 아닌 것 같습니다 (책 ' + n + '권)'); return; }
-    S.pending = { parsed: parsed, file: file, ms: Date.now() - t0 };
-    openTrNameSheet(suggestName(file.name), parsed, file);
+    if (n < 20) { toast('성경 파일 형식이 아닌 것 같습니다 (책 ' + n + '권)'); return; }
+    const label = multi ? (files[0].name + ' 외 ' + (files.length - 1) + '개') : files[0].name;
+    S.pending = { parsed: parsed, file: { name: label }, ms: Date.now() - t0 };
+    openTrNameSheet(suggestImportName(files), parsed, { name: label });
   }
 
   function openTrNameSheet(name, parsed, file) {
@@ -6053,9 +6068,9 @@
     if ($('#trHead')) $('#trHead').onclick = () => setTrOpen(!$('#trSection').classList.contains('open'));
     if ($('#btn-import-main')) $('#btn-import-main').onclick = openFile;
     fileInput.onchange = (e) => {
-      const f = e.target.files && e.target.files[0];
+      const files = Array.prototype.slice.call((e.target.files) || []);
       e.target.value = '';
-      if (f) pickTxtFile(f);
+      if (files.length) pickTxtFiles(files);
     };
 
     // 번역본 이름 시트

@@ -11,7 +11,8 @@
         창 1:1 …            (책약어와 장 사이 공백)
         Gen 1:1 In the beginning …   (영문 약어)
         01창 1:1 태초에 …    (앞에 두 자리 책 번호 01~66 이 붙은 형식)
-   파일 인코딩은 UTF-8 → (실패하면) EUC-KR/CP949 순서로 풀어냅니다.
+   파일 인코딩은 UTF-8 BOM · UTF-16 LE/BE BOM 을 먼저 보고, 없으면 UTF-8 → (실패하면) EUC-KR/CP949 순서로 풀어냅니다.
+   v1.12.39 — 베들레헴성경 .bdf (01창 1:1 · 01Gn 1:1 · 55'딤후 1:1 · 14대하 30 :1 …) 를 줄마다 정규화해 받습니다.
    ========================================================= */
 (function (global) {
   'use strict';
@@ -31,10 +32,10 @@
     ['06', '여호수아', '수', ['수', '여호수아'], ['jos', 'josh', 'joshua']],
     ['07', '사사기', '삿', ['삿', '사사', '사사기'], ['jdg', 'judg', 'jg', 'judges']],
     ['08', '룻기', '룻', ['룻', '룻기'], ['rut', 'ruth', 'ru']],
-    ['09', '사무엘상', '삼상', ['삼상', '사무엘상'], ['1sa', '1sam', '1samuel', '1s']],
-    ['10', '사무엘하', '삼하', ['삼하', '사무엘하'], ['2sa', '2sam', '2samuel', '2s']],
-    ['11', '열왕기상', '왕상', ['왕상', '열왕기상'], ['1ki', '1kgs', '1king', '1kings']],
-    ['12', '열왕기하', '왕하', ['왕하', '열왕기하'], ['2ki', '2kgs', '2king', '2kings']],
+    ['09', '사무엘상', '삼상', ['삼상', '사무엘상'], ['1sa', '1sam', '1samuel', '1s', '1sm']],
+    ['10', '사무엘하', '삼하', ['삼하', '사무엘하'], ['2sa', '2sam', '2samuel', '2s', '2sm']],
+    ['11', '열왕기상', '왕상', ['왕상', '열왕기상'], ['1ki', '1kgs', '1king', '1kings', '1kg']],
+    ['12', '열왕기하', '왕하', ['왕하', '열왕기하'], ['2ki', '2kgs', '2king', '2kings', '2kg']],
     ['13', '역대상', '대상', ['대상', '역대상'], ['1ch', '1chr', '1chronicles']],
     ['14', '역대하', '대하', ['대하', '역대하'], ['2ch', '2chr', '2chronicles']],
     ['15', '에스라', '스', ['스', '라', '에스라'], ['ezr', 'ezra']],
@@ -43,24 +44,24 @@
     ['18', '욥기', '욥', ['욥', '욥기'], ['job', 'jb']],
     ['19', '시편', '시', ['시', '시편'], ['psa', 'ps', 'psalm', 'psalms']],
     ['20', '잠언', '잠', ['잠', '잠언'], ['pro', 'prov', 'pr', 'proverbs']],
-    ['21', '전도서', '전', ['전', '전도', '전도서'], ['ecc', 'eccl', 'eccles', 'ecclesiastes', 'qoh']],
-    ['22', '아가', '아', ['아', '아가'], ['sng', 'song', 'sos', 'songofsongs', 'songofsolomon']],
+    ['21', '전도서', '전', ['전', '전도', '전도서'], ['ecc', 'eccl', 'eccles', 'ecclesiastes', 'qoh', 'ec']],
+    ['22', '아가', '아', ['아', '아가'], ['sng', 'song', 'sos', 'songofsongs', 'songofsolomon', 'sg']],
     ['23', '이사야', '사', ['사', '이사야'], ['isa', 'is', 'isaiah']],
-    ['24', '예레미야', '렘', ['렘', '예레미야'], ['jer', 'je', 'jeremiah']],
-    ['25', '예레미야애가', '애', ['애', '애가', '예레미야애가'], ['lam', 'la', 'lamentations']],
+    ['24', '예레미야', '렘', ['렘', '예레미야'], ['jer', 'je', 'jeremiah', 'jr']],
+    ['25', '예레미야애가', '애', ['애', '애가', '예레미야애가'], ['lam', 'la', 'lamentations', 'lm']],
     ['26', '에스겔', '겔', ['겔', '에스겔'], ['eze', 'ezek', 'ezk', 'ezekiel']],
     ['27', '다니엘', '단', ['단', '다니엘'], ['dan', 'da', 'dn', 'daniel']],
-    ['28', '호세아', '호', ['호', '호세아'], ['hos', 'ho', 'hosea']],
+    ['28', '호세아', '호', ['호', '호세아'], ['hos', 'ho', 'hosea', 'hs']],
     ['29', '요엘', '욜', ['욜', '요엘'], ['joe', 'joel', 'jl']],
     ['30', '아모스', '암', ['암', '아모스'], ['amo', 'am', 'amos']],
     ['31', '오바댜', '옵', ['옵', '오바댜', '오바디야'], ['oba', 'ob', 'obad', 'obadiah']],
-    ['32', '요나', '욘', ['욘', '요나'], ['jon', 'jonah']],
-    ['33', '미가', '미', ['미', '미가'], ['mic', 'mi', 'micah']],
+    ['32', '요나', '욘', ['욘', '요나'], ['jon', 'jonah', 'jnh']],
+    ['33', '미가', '미', ['미', '미가'], ['mic', 'mi', 'micah', 'mc']],
     ['34', '나훔', '나', ['나', '나훔'], ['nah', 'na', 'nahum']],
     ['35', '하박국', '합', ['합', '하박국'], ['hab', 'hb', 'habakkuk']],
-    ['36', '스바냐', '습', ['습', '스바냐'], ['zep', 'zeph', 'zp', 'zephaniah']],
+    ['36', '스바냐', '습', ['습', '스바냐'], ['zep', 'zeph', 'zp', 'zephaniah', 'zph']],
     ['37', '학개', '학', ['학', '학개'], ['hag', 'hg', 'haggai']],
-    ['38', '스가랴', '슥', ['슥', '스가랴', '즈가리야'], ['zec', 'zech', 'zc', 'zechariah']],
+    ['38', '스가랴', '슥', ['슥', '스가랴', '즈가리야'], ['zec', 'zech', 'zc', 'zechariah', 'zch']],
     ['39', '말라기', '말', ['말', '말라기'], ['mal', 'ml', 'malachi']],
     ['40', '마태복음', '마', ['마', '마태', '마태복음'], ['mat', 'matt', 'mt', 'matthew']],
     ['41', '마가복음', '막', ['막', '마가', '마가복음'], ['mar', 'mark', 'mk', 'mr']],
@@ -70,25 +71,25 @@
     ['45', '로마서', '롬', ['롬', '로마', '로마서'], ['rom', 'ro', 'rm', 'romans']],
     ['46', '고린도전서', '고전', ['고전', '고린도전서'], ['1co', '1cor', '1corinthians']],
     ['47', '고린도후서', '고후', ['고후', '고린도후서'], ['2co', '2cor', '2corinthians']],
-    ['48', '갈라디아서', '갈', ['갈', '갈라디아', '갈라디아서'], ['gal', 'ga', 'galatians']],
+    ['48', '갈라디아서', '갈', ['갈', '갈라디아', '갈라디아서'], ['gal', 'ga', 'galatians', 'gl']],
     ['49', '에베소서', '엡', ['엡', '에베소', '에베소서'], ['eph', 'ep', 'ephesians']],
     ['50', '빌립보서', '빌', ['빌', '빌립보', '빌립보서'], ['php', 'phil', 'philippians']],
     ['51', '골로새서', '골', ['골', '골로새', '골로새서'], ['col', 'co', 'colossians']],
     ['52', '데살로니가전서', '살전', ['살전', '데살로니가전서'], ['1th', '1thess', '1thessalonians']],
     ['53', '데살로니가후서', '살후', ['살후', '데살로니가후서'], ['2th', '2thess', '2thessalonians']],
-    ['54', '디모데전서', '딤전', ['딤전', '디모데전서'], ['1ti', '1tim', '1timothy']],
-    ['55', '디모데후서', '딤후', ['딤후', '디모데후서'], ['2ti', '2tim', '2timothy']],
+    ['54', '디모데전서', '딤전', ['딤전', '디모데전서'], ['1ti', '1tim', '1timothy', '1tm']],
+    ['55', '디모데후서', '딤후', ['딤후', '디모데후서'], ['2ti', '2tim', '2timothy', '2tm']],
     ['56', '디도서', '딛', ['딛', '디도', '디도서'], ['tit', 'ti', 'titus']],
     ['57', '빌레몬서', '몬', ['몬', '빌레몬', '빌레몬서'], ['phm', 'philem', 'philemon']],
     ['58', '히브리서', '히', ['히', '히브리', '히브리서'], ['heb', 'he', 'hebrews']],
-    ['59', '야고보서', '약', ['약', '야고보', '야고보서'], ['jas', 'jam', 'ja', 'james']],
-    ['60', '베드로전서', '벧전', ['벧전', '베드로전서'], ['1pe', '1pet', '1peter']],
-    ['61', '베드로후서', '벧후', ['벧후', '베드로후서'], ['2pe', '2pet', '2peter']],
+    ['59', '야고보서', '약', ['약', '야고보', '야고보서'], ['jas', 'jam', 'ja', 'james', 'jms']],
+    ['60', '베드로전서', '벧전', ['벧전', '베드로전서'], ['1pe', '1pet', '1peter', '1pt']],
+    ['61', '베드로후서', '벧후', ['벧후', '베드로후서'], ['2pe', '2pet', '2peter', '2pt']],
     ['62', '요한일서', '요일', ['요일', '요한일서', '요한1서'], ['1jn', '1john']],
     ['63', '요한이서', '요이', ['요이', '요한이서', '요한2서'], ['2jn', '2john']],
     ['64', '요한삼서', '요삼', ['요삼', '요한삼서', '요한3서'], ['3jn', '3john']],
-    ['65', '유다서', '유', ['유', '유다', '유다서'], ['jud', 'jude']],
-    ['66', '요한계시록', '계', ['계', '요한계시록', '계시록', '묵시록'], ['rev', 're', 'revelation', 'revelations', 'apocalypse']]
+    ['65', '유다서', '유', ['유', '유다', '유다서'], ['jud', 'jude', 'jd']],
+    ['66', '요한계시록', '계', ['계', '요한계시록', '계시록', '묵시록'], ['rev', 're', 'revelation', 'revelations', 'apocalypse', 'rv']]
   ];
 
   const KO_MAP = new Map();
@@ -110,14 +111,31 @@
     return s.toLowerCase().replace(/\./g, '').replace(/[\s'’]+/g, '');
   }
 
-  /* ---------- 파일 인코딩 ---------- */
+  /* ---------- 파일 인코딩 (v1.12.39) ----------
+     베들레헴성경 .bdf 는 UTF-16 LE BOM · UTF-8 · CP949 가 섞여 옵니다.
+     BOM(UTF-8 · UTF-16 LE/BE)을 먼저 보고, 없으면 UTF-8(fatal) → EUC-KR(CP949) 순서로 풉니다. */
   function decode(buffer) {
     const u8 = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+    if (u8.length >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) {
+      try { return new TextDecoder('utf-8').decode(u8.subarray(3)); } catch (e) {}
+    }
     if (u8.length > 1 && u8[0] === 0xFF && u8[1] === 0xFE) {
       try { return new TextDecoder('utf-16le').decode(u8.subarray(2)); } catch (e) {}
     }
     if (u8.length > 1 && u8[0] === 0xFE && u8[1] === 0xFF) {
       try { return new TextDecoder('utf-16be').decode(u8.subarray(2)); } catch (e) {}
+    }
+    // BOM 없는 UTF-16 — 0 바이트가 한쪽 자리에만 몰려 있으면 UTF-16 으로 봅니다 (일반 UTF-8·CP949 에는 0 바이트가 없음)
+    if (u8.length >= 4 && (u8.length % 2) === 0) {
+      let oddZero = 0, evenZero = 0;
+      const n = Math.min(u8.length, 4096);
+      for (let i = 0; i < n; i++) if (u8[i] === 0) { if (i & 1) oddZero++; else evenZero++; }
+      if (oddZero > n / 4 && evenZero === 0) {
+        try { return new TextDecoder('utf-16le').decode(u8); } catch (e) {}
+      }
+      if (evenZero > n / 4 && oddZero === 0) {
+        try { return new TextDecoder('utf-16be').decode(u8); } catch (e) {}
+      }
     }
     try {
       return new TextDecoder('utf-8', { fatal: true }).decode(u8);
@@ -127,6 +145,38 @@
       try { return new TextDecoder('cp949').decode(u8); } catch (e3) {}
       return new TextDecoder('utf-8').decode(u8);
     }
+  }
+
+  /* 여러 파일(분할 .bdf 7개 등)을 각각 풀어 한 본문으로 합칩니다 — 인코딩이 파일마다 달라도 안전.
+     파일 읽기(arrayBuffer)는 호출한 쪽에서 하고, 여기서는 버퍼 배열만 받습니다. */
+  function decodeMany(buffers) {
+    const parts = [];
+    for (let i = 0; i < (buffers ? buffers.length : 0); i++) parts.push(decode(buffers[i]));
+    return parts.join('\n');
+  }
+
+  /* 파일 이름 자연 정렬 (korKTV1 … korKTV7 → 1, 2, …, 7 / 숫자는 수 크기로) */
+  function naturalCompare(a, b) {
+    const ax = String(a).toLowerCase().match(/(\d+|\D+)/g) || [];
+    const bx = String(b).toLowerCase().match(/(\d+|\D+)/g) || [];
+    const n = Math.max(ax.length, bx.length);
+    for (let i = 0; i < n; i++) {
+      const x = ax[i], y = bx[i];
+      if (x === undefined) return -1;
+      if (y === undefined) return 1;
+      if (/^\d/.test(x) && /^\d/.test(y)) {
+        const d = Number(x) - Number(y);
+        if (d) return d;
+      } else if (x !== y) return x < y ? -1 : 1;
+    }
+    return 0;
+  }
+  function sortFilesByName(files) {
+    const arr = [];
+    for (let i = 0; i < (files ? files.length : 0); i++) arr.push(files[i]);
+    return arr.sort(function (x, y) {
+      return naturalCompare((x && x.name) || '', (y && y.name) || '');
+    });
   }
 
   const POETRY_CHAPTERS = {
@@ -654,6 +704,40 @@
     return finish(books, opts, 'book-header');
   }
 
+  /* ---------- 베들레헴성경 .bdf 정규화 (v1.12.39) ----------
+     분할 .bdf(01창 1:1 …)에 섞여 오는 사소한 어긋남을 줄마다 다듬습니다.
+       · 책 번호 단독 줄 (01 / 14 / 18 ) — 버림
+       · 책 번호 뒤 작은따옴표 (55'딤후 1:1 → 55딤후 1:1)
+       · 두 자리 책 번호 + 영문 약어 (01Gn → Gn · 111Kg → 1Kg · 091Sm → 1Sm)
+       · 콜론 앞뒤 공백 (14대하 30 :1 → 14대하 30:1)
+       · 콜론이 빠진 장절 (55딤후 11 → 55딤후 1:1)
+       · 본문 없는 빈 절 (41막 7:16) → (없음)
+     이 규칙에 걸리지 않는 줄은 그대로 두므로 기존 .txt 불러오기는 달라지지 않습니다. */
+  const REF_ONLY_KO_RE = /^(?:\d{2}\s*)?[\uac00-\ud7a3]{1,6}\s+\d{1,3}:\d{1,3}$/;
+  const REF_ONLY_EN_RE = /^[0-9]?\s*[A-Za-z][A-Za-z.'’]*(?:\s+(?:of\s+)?[A-Za-z][A-Za-z.'’]*){0,2}\s+\d{1,3}:\d{1,3}$/;
+  function normalizeLine(line) {
+    let s = String(line == null ? '' : line).trim();
+    if (!s) return '';
+    if (/^\d{1,2}$/.test(s)) return '';                                      // 책 번호 단독 줄
+    s = s.replace(/^(\d{1,2})\s*'\s*(?=[\uac00-\ud7a3A-Za-z])/, '$1');        // 55'딤후 → 55딤후
+    s = s.replace(/^\d{2}(?=\d?[A-Za-z])/, '');                              // 01Gn · 111Kg · 091Sm → Gn · 1Kg · 1Sm
+    s = s.replace(/^((?:\d{2}\s*)?[\uac00-\ud7a3]{1,6})\s*(\d{1,3})\s*:\s*(\d{1,3})(?=\s|$)/, '$1 $2:$3');
+    s = s.replace(/^([0-9]?\s*[A-Za-z][A-Za-z.'’]*(?:\s+(?:of\s+)?[A-Za-z][A-Za-z.'’]*){0,2})\s+(\d{1,3})\s*:\s*(\d{1,3})(?=\s|$)/, '$1 $2:$3');
+    s = s.replace(/^((?:\d{2}\s*)?[\uac00-\ud7a3]{1,6})\s+(\d)(\d)(?=\s)/, function (m, b, c, v) {
+      return b.indexOf(':') >= 0 ? m : b + ' ' + c + ':' + v;                 // 55딤후 11 → 55딤후 1:1
+    });
+    if (REF_ONLY_KO_RE.test(s) || REF_ONLY_EN_RE.test(s)) s += ' (없음)';      // 본문 없는 빈 절
+    return s;
+  }
+  function normalizeLines(lines) {
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      const s = normalizeLine(lines[i]);
+      if (s) out.push(s);
+    }
+    return out;
+  }
+
   /* ---------- 2) 장절 형식 (창1:1 / Gen 1:1) ---------- */
   function parseSimple(lines, opts) {
     const map = {};               // id → {id,name,abbr,nc,ch:{},seen:{}}
@@ -728,7 +812,7 @@
   function parse(raw, opts) {
     opts = opts || {};
     const text = String(raw == null ? '' : raw).replace(/^\uFEFF/, '');
-    const lines = text.split(/\r\n|\r|\n/);
+    const lines = normalizeLines(text.split(/\r\n|\r|\n/));
 
     // 어떤 형식인지 먼저 알아봅니다
     let headers = 0, simple = 0;
@@ -745,5 +829,5 @@
     return legacy ? parseLegacy(lines, opts) : parseSimple(lines, opts);
   }
 
-  global.FLParse = { parse, decode, BOOKS: BOOK_INFO, BOOK_TABLE: BOOK_TABLE };
+  global.FLParse = { parse, decode, decodeMany, naturalCompare, sortFilesByName, BOOKS: BOOK_INFO, BOOK_TABLE: BOOK_TABLE };
 })(window);
