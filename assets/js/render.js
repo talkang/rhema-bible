@@ -849,8 +849,9 @@
                  { k: 'close', a: '하리이다', after: 1 }],
     /* 4:4~5 「…꼬리를 잡으라 / 그가 손을 내밀어 … 된지라 / 이는 … 함이라」 */
     '02|4|4':   [{ k: 'close', a: '잡으라', after: 1 }],
-    '02|4|5':   [{ k: 'open', a: '이는', after: 0 }, { k: 'close', a: '함이라', after: 1 }],
-    '02|4|10':  [{ k: 'close', a: '자니이다', after: 1 }],
+    '02|4|5':   [{ k: 'open', a: '이는', after: 0 }, { k: 'close', a: '함이라', after: 1, alt: ['함이니라'] }],
+    /* v1.12.43 — 4:10 「모세가 여호와께 아뢰오되(원어)」도 대화가 열리게 */
+    '02|4|10':  [{ k: 'open', a: '아뢰오되 ', after: 1 }, { k: 'close', a: '자니이다', after: 1 }],
     '02|4|18':  [{ k: 'close', a: '하소서', after: 1 }, { k: 'open', a: '평안히 가라', after: 0 },
                  { k: 'close', a: '가라', after: 1 }],
     /* v1.12.41 탈님 — 4:22~23 「… 내 장자라 / 23절 내가 네게 이르기를 / …」: 「장자라」 뒤에서
@@ -875,7 +876,7 @@
                  { k: 'nest', a: '말씀하시기를', on: 1, spk: 'divine' },
                  { k: 'nest', a: '하셨나이다', on: 0, after: 0 }],
     /* 5:16 「…이는 당신의 백성의 죄니이다 / 바로가 이르되 …」 — 기록원들의 호소가 여기서 닫힙니다 */
-    '02|5|16':  [{ k: 'close', a: '죄니이다', after: 1 }],
+    '02|5|16':  [{ k: 'close', a: '죄니이다', after: 1, alt: ['죄이니이다', '허물이니이다'] }],
     /* 5:8~9 「…감하지 말라 / 그들이 게으르므로 소리 질러 이르기를 『우리가 가서 … 드리자』 하나니 …」 */
     '02|5|8':   [{ k: 'keep' }, { k: 'nest', a: '우리가 가서', on: 1, after: 0 }, { k: 'nest', a: '드리자', on: 0, after: 1 }],
     '02|5|9':   [{ k: 'closeEnd' }],
@@ -915,7 +916,7 @@
     /* v1.12.41 탈님(목록 「6장 9절」 → 실제 7:9) — 「하라 + 그것이 뱀이 되리라」:
        「그것이」 앞 문단 나눔(cut)을 걷어 한 줄로 (12-18 사진에서 나눴던 줄을 되돌림). */
     '02|7|9':   [{ k: 'nest', a: '너희는 이적을', on: 1, after: 0 }, { k: 'nest', a: '보이라', on: 0, after: 1 },
-                 { k: 'nest', a: '말하기를', on: 1 },
+                 { k: 'nest', a: '말하기를', on: 1, alt: ['명하기를'] },
                  { k: 'nest', a: '하라', on: 0, after: 0 },
                  { k: 'close', a: '되리라', after: 1 }],
     '02|7|16':  [{ k: 'nest', a: '이르기를', on: 1 },
@@ -943,7 +944,7 @@
     '02|9|4':   [{ k: 'nest', a: '죽지 아니하리라', on: 0, after: 1 }, { k: 'close', a: '하라', after: 1 }],
     /* 9:8~9 「…날리라 / 그 재가 … 생기리라」 — 9절도 하나님 말씀 */
     '02|9|8':   [{ k: 'hold' }],
-    '02|9|9':   [{ k: 'keep' }, { k: 'close', a: '생기리라', after: 1 }],
+    '02|9|9':   [{ k: 'keep' }, { k: 'close', a: '생기리라', after: 1, alt: ['발하리라'] }],
     /* 9:13 「… 이르기를 / 히브리 사람의 … 말씀에 / 내 백성을 …」
        v1.12.41 탈님 — 「그에게 이르기를」 뒤에서 줄을 나눠 「히브리 사람의 …」을 다음 줄로 */
     '02|9|13':  [{ k: 'nest', a: '여호와의 말씀에', on: 1 }, { k: 'cut', a: '히브리 사람의', after: 0 }],
@@ -959,7 +960,7 @@
     /* 10:16~17 「…떠나게 하라 / 그가 바로에게서 나가서 …」 — 18~20절 서사가 대화 안에 갇힘 */
     '02|10|17': [{ k: 'close', a: '떠나게 하라', after: 1 }],
     /* v1.12.19 탈님 — 11:4~8: 모세가 바로에게 전한 여호와의 말(겹인용)과 그 안의 신하들의 말(3겹) */
-    '02|11|4':  [{ k: 'open', a: '여호와께서 이와 같이', after: 0 }, { k: 'nest', a: '밤중에 내가', on: 1, after: 0 }],
+    '02|11|4':  [{ k: 'open', a: '여호와께서 이와 같이', after: 0, alt: ['여호와께서 이와같이', '여호와께서 이같이'] }, { k: 'nest', a: '밤중에 내가', on: 1, after: 0 }],
     '02|11|7':  [{ k: 'nest', a: '알리라', on: 0, after: 1 }],
     '02|11|8':  [{ k: 'hold' }, { k: 'nest', a: '이르기를', on: 1, lvl: 2 },
                  { k: 'nest', a: '나가라', on: 0, after: 1, lvl: 2 },
@@ -972,6 +973,8 @@
     '02|12|26': [{ k: 'keep' }, { k: 'nest', a: '묻기를', on: 1 }, { k: 'nest', a: '뜻이냐', on: 0, after: 1 }],
     '02|12|27': [{ k: 'nest', a: '이르기를', on: 1 }, { k: 'nest', a: '하라', on: 0 },
                  { k: 'close', a: '하매', after: 0 }],
+    /* v1.12.43 — 12:32 「…축복하라하며」(개역한글 원어: 토큰 자리 때문에 「하며」가 붙어 자동으로 닫히지 않음) */
+    '02|12|32': [{ k: 'close', a: '축복하라', after: 1 }],
     /* v1.12.41 탈님 — 12:33 「… 말하기를 / 우리가 다 죽은 자가 되도다 / 하고 …」 */
     '02|12|33': [{ k: 'open', a: '우리가 다 죽은 자가', after: 0 }, { k: 'close', a: '되도다', after: 1 }],
     '02|12|49': [{ k: 'close', a: '동일하니라', after: 1 }],
@@ -1016,7 +1019,7 @@
     /* v1.12.41 탈님 — 16:12 「… 알리라 + 하라 / 하시니라」: 겹인용을 「하라」까지 닫아 한 줄로 */
     '02|16|12': [{ k: 'nest', a: '이르기를', on: 1 }, { k: 'nest', a: '하라', on: 0, after: 1 }],
     /* 16:16~17 「… 거둘지니라 / 하셨느니라 / 17절 이스라엘 자손이 …」 (17절 새 단락 — 구조 p) */
-    '02|16|16': [{ k: 'nest', a: '명령하시기를', on: 1 }, { k: 'nest', a: '거둘지니라', on: 0, after: 1 },
+    '02|16|16': [{ k: 'nest', a: '명령하시기를', on: 1, alt: ['명하시기를'] }, { k: 'nest', a: '거둘지니라', on: 0, after: 1, alt: ['취할지니라'] },
                  { k: 'closeEnd' }],
     '02|16|23': [{ k: 'nest', a: '내일은 휴일', on: 1, after: 0 }, { k: 'nest', a: '간수하라', on: 0, after: 1 },
                  { k: 'close', a: '간수하라', after: 1 }],
@@ -1034,7 +1037,7 @@
     '02|19|9':  [{ k: 'close', a: '함이니라', after: 1 }],
     '02|19|12': [{ k: 'nest', a: '이르기를', on: 1 }],
     /* v1.12.41 탈님 — 19:3 「… 말하라 / 4절 내가 …」: 「말하라」 뒤에서 줄을 나눠 4절을 다음 줄로 */
-    '02|19|3':  [{ k: 'cut', a: '말하라', after: 1 }],
+    '02|19|3':  [{ k: 'cut', a: '말하라', after: 1, alt: ['고하라'] }],
     /* v1.12.41 탈님 — 19:13 「… 못하리라 / 하고 …」: 겹인용을 「못하리라」에서 닫아
        「하고 나팔을 … 하라」가 바깥 말씀(.dw) 층에서 한 줄로 이어집니다.
        (닫는 자리를 「하라」로 잡아 마지막 낱말 「하라」가 사라지던 것을 함께 고침) */
@@ -1068,7 +1071,7 @@
     /* v1.12.41 탈님 — 31:13 「… 이르기를 / 너희는 …」: 안식일 말씀을 겹인용(.dq2)으로 열고
        31:17 「… 쉬었음이니라 / 하라 / 18절 …」에서 「쉬었음이니라」 뒤에 닫아 「하라」를 따로 한 줄로 */
     '02|31|13': [{ k: 'nest', a: '이르기를', on: 1 }],
-    '02|31|17': [{ k: 'nest', a: '쉬었음이니라', on: 0, after: 1 }],
+    '02|31|17': [{ k: 'nest', a: '쉬었음이니라', on: 0, after: 1, alt: ['평안하였음이니라'] }],
     /* 31:18 「이르시기를 마치신 때에 증거판 둘을 …」 — 서사가 대화가 아닙니다 */
     '02|31|18': [{ k: 'close', a: '마치신', after: 0 }],
     '02|32|4':  [{ k: 'close', a: '신이로다', after: 1 }],
@@ -1088,7 +1091,7 @@
     '02|32|34': [{ k: 'close', a: '보응하리라', after: 1 }],
     /* v1.12.41 탈님 — 33:5 「… 이르라 / 너희는 목이 … 정하겠노라 / 하셨음이라」:
        「이르라」 뒤에서 겹인용(.dq2)을 열고 「정하겠노라」 뒤에 닫아 「하셨음이라」를 따로 한 줄로 */
-    '02|33|5':  [{ k: 'nest', a: '이르라', on: 1 }, { k: 'nest', a: '정하겠노라', on: 0, after: 1 }],
+    '02|33|5':  [{ k: 'nest', a: '이르라', on: 1 }, { k: 'nest', a: '정하겠노라', on: 0, after: 1, alt: ['알겠노라'] }],
     /* v1.12.41 탈님 — 33:12 「… 은총을 입었다 / 하셨사온즉 …」: 겹인용을 「입었다」 뒤에 닫습니다 */
     '02|33|12': [{ k: 'hold' }, { k: 'nest', a: '말씀하시기를', on: 1 }, { k: 'nest', a: '입었다', on: 0, after: 1 }],
     '02|33|12x': [],
@@ -5307,6 +5310,24 @@
   }
   const fixHas = (fix, k) => !!(fix && fix.some(o => o.k === k));
 
+  /* v1.12.43 — 원어 표기본의 런 글자에는 낱말 사이·낱말 안에 \u0001H430\u0002 토큰이
+     들어 있습니다. 표의 낱말(「평안히 가라」)이 토큰을 건너면 그대로 찾기에서 놓치므로,
+     토큰을 걷어 낸 글자열에서 찾고 지도로 원문 위치를 되찾습니다. */
+  function cleanTokWithMap(text) {
+    if (text.indexOf('\u0001') < 0) return { s: text, map: null };
+    const map = [];
+    let out = '';
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '\u0001') {
+        const j = text.indexOf('\u0002', i);
+        if (j > i) { i = j; continue; }
+      }
+      map.push(i);
+      out += text[i];
+    }
+    return { s: out, map: map };
+  }
+
   /* 표에 적은 자리대로 런을 자릅니다 — close 는 대화를 닫고, nest 는 안쪽 수직선,
      cut 은 같은 문단 안의 빈 줄(문단 나눔)입니다. */
   function applyFix(runs, fix, st, cutsOnly) {
@@ -5323,18 +5344,32 @@
       if (r.type === '/' || r.type === '¶') { out.push(r); continue; }
       let guard = 0, advanced = false;   // 이 런에서 이미 한 번 잘랐는가
       while (guard++ < 16) {
-        const text = r.text || '';
+        const rawText = r.text || '';
+        const cmt = cleanTokWithMap(rawText);
+        const text = cmt.s;
+        const rawAt = (i) => (!cmt.map ? i : (i < cmt.map.length ? cmt.map[i] : rawText.length));
         let best = null;
         for (const o of all) {
           if (o.at0 && advanced) continue;      // 절 첫머리 표는 한 번만
-          const k = o.at0 ? 0 : text.indexOf(o.a);
+          /* v1.12.43 — 역본마다 다른 낱말(「함이라」/「함이니라」·「말하기를」/「명하기를」)은
+             alt 후보를 함께 찾습니다. */
+          let k = -1, hit = o.a;
+          if (o.at0) k = 0;
+          else {
+            const cand = o.alt ? [o.a].concat(o.alt) : [o.a];
+            for (const ca of cand) {
+              const kk = text.indexOf(ca);
+              if (kk >= 0 && (k < 0 || kk < k)) { k = kk; hit = ca; }
+            }
+          }
           if (k < 0) continue;
           /* 앞에서 «이 낱말 앞»을 잘라 냈으면, 남은 토막 머리에 같은 낱말이 다시 보입니다 — 건너뜁니다 */
           if (advanced && k === 0 && (o.after === 0 || o.after === false || (o.k === 'nest' && !o.on))) continue;
-          if (!best || k < best.k) best = { o: o, k: k };
+          if (!best || k < best.k) best = { o: o, k: k, hit: hit };
         }
         if (!best) { out.push(r); break; }
-        const { o, k } = best;
+        const { o, k, hit } = best;
+        const alen = (hit || o.a || '').length;
         /* 같은 낱말에 적힌 표 두어 개(대화 닫기 + 문단 나누기)를 한 자리에서 함께 처리합니다.
            창 25:22 「어찌할꼬 / 하고 가서」처럼 대화를 닫는 자리가 곧 문단 나누는 자리입니다. */
         const group = all.filter(x => (x.a || '') === (o.a || '') && !x.at0 === !o.at0);
@@ -5343,16 +5378,17 @@
           /* nest on — 기본은 «낱말 뒤부터» 안쪽 인용, after:0 이면 «낱말 앞부터»
              nest off — 기본은 «낱말 앞에서» 안쪽 인용을 닫고, after:1 이면 «낱말까지» 안쪽 */
           if (x.k === 'nest') {
-            if (x.on) return (x.after === 0 || x.after === false) ? k : k + x.a.length;
-            return x.after ? k + x.a.length : k;
+            if (x.on) return (x.after === 0 || x.after === false) ? k : k + alen;
+            return x.after ? k + alen : k;
           }
-          if (x.k === 'open') return (x.after === 0 || x.after === false) ? k : k + x.a.length;
-          return (x.after === 0 || x.after === false) ? k : k + x.a.length;
+          if (x.k === 'open') return (x.after === 0 || x.after === false) ? k : k + alen;
+          return (x.after === 0 || x.after === false) ? k : k + alen;
         };
         let cutAt = cutOf(group[0]);
         for (const x of group) cutAt = Math.min(cutAt, cutOf(x));
+        cutAt = rawAt(cutAt);                 // 토큰을 걷어 낸 자리 → 원문 자리
         advanced = true;
-        const head = text.slice(0, cutAt), tail = text.slice(cutAt);
+        const head = rawText.slice(0, cutAt), tail = rawText.slice(cutAt);
         const isDq = (t) => t === 'a' || t === 'a2';
         const kinds = group.map(x => x.k);
         const pushHead = (keepType) => {
@@ -6669,9 +6705,11 @@
         // 태그 안쪽 낱말 — 요소가 곧 그 낱말이면 요소째, 아니면 안쪽에서
         if (o === textSeg - 1 && mm.index === 0) { startSeg = o; off = 0; }
         else { closeAt = i - skipped; }
-      } else if (JOSA.test(mm[1]) && o >= 0 &&
+      } else if (JOSA.test(mm[1]) && o >= 0 && isClose(segs[textSeg - 1]) &&
                  segs[o + 1] && segs[o + 1].t === 'x' && !busy) {
         // '하나님' + '이' 처럼 색 span 이 가른 조사 — 앞 낱말과 함께 한 버튼
+        // (v1.12.43 부터는 span 이 앞에서 실제로 닫힌 경우만 — 토큰이 낱말 안에
+        //  들어 있어 span 이 «이»와 «레» 사이를 가르는 출 12:15 「이레」는 여기 해당하지 않습니다)
         startSeg = o; off = 0;
       }
       if (startAt[startSeg] || startAt[textSeg] || endAt[closeAt]) continue;
